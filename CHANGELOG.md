@@ -9,6 +9,7 @@
 - Documented custom CA certificates on Kubernetes with the trust-anchors ConfigMap and the migration from the ca-certs PVC
 - Documented free space disk check thresholds DISKCHECKALERT_FREE_MB and DISKTHRESHOLD_FREE_MB
 - Reworked the SSL certificate documentation in the Administration Guide into requirements, generated certificates, user-provided certificates, and import pages (bsc#1288593)
+- Documented the oscap options that the Advanced Arguments field passes on in the OpenSCAP chapter of the Administration Guide
 - Marked server deployment on RKE2 as a technology preview and documented the supported host operating systems
 - Removed obsolete admonition from the Administration Guide (bsc#1276909)
 - Extended volume related information for migration and upgrade procedures in Installation and Upgrade Guide (bsc#1287084)
