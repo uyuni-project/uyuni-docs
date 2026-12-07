@@ -1,0 +1,126 @@
+[[troubleshooting-libvirt-events]]
+= ダウンと表示されるSaltクライアントとDNS設定のトラブルシューティング
+:description: 移行後にminionログで発生するlibvirt_eventsエラーメッセージを、古いlibvirt-events.conf設定ファイルを削除して解決します。
+:revdate: 2026-10-06
+:page-revdate: {revdate}
+
+////
+PUT THIS COMMENT AT THE TOP OF TROUBLESHOOTING SECTIONS
+
+Troubleshooting format:
+
+One sentence each:
+Cause: What created the problem?
+Consequence: What does the user see when this happens?
+Fix: What can the user do to fix this problem?
+Result: What happens after the user has completed the fix?
+
+If more detailed instructions are required, put them in a "Resolving" procedure:
+.Procedure: Resolving Widget Wobbles
+[role=procedure]
+_____
+. First step
+. Another step
+. Last step
+_____
+////
+
+{productname}の以前のバージョン（{susemgr}{nbsp}4.3など）では、`Virtualization Host`システムタイプでクライアントをオンボードすると、イベントリスナー設定ファイル（`/etc/venv-salt-minion/minion.d/libvirt-events.conf`または`/etc/salt/minion.d/libvirt-events.conf`）がデプロイされていました。
+この設定により、Salt `libvirt_events`エンジンがホスト上の仮想化イベントを監視できるようになっていました。
+後の{productname}バージョンでは、このエンジンは使用されず、サポートもされていません。
+しかし、{productname}を以前のバージョンから移行またはアップグレードすると、この設定ファイルが以前にオンボードされたminionに残る場合があります。
+
+minionが起動すると、`libvirt_events`エンジンはローカルのlibvirtソケットへの接続を試みます。
+minionログファイル（Salt Bundleの場合は`/var/log/venv-salt-minion.log`、従来のSalt minionの場合は`/var/log/salt/minion`）には、次のようなエラーメッセージが繰り返し記録されます。
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Operation not supported: Cannot use direct socket mode if no URI is set. For more information see https://libvirt.org/kbase/failed_connection_after_install.html
+libvirt.libvirtError: Operation not supported: Cannot use direct socket mode if no URI is set.
+----
+
+または
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+libvirt.libvirtError: Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+----
+
+この問題を解決するには、影響を受けるminionから古い`libvirt-events.conf`設定ファイルを削除し、minionサービスを再起動します。
+
+.プロシージャ:クライアント上の古いlibvirt-events設定の削除
+[role=procedure]
+_____
+. 影響を受けるクライアントで、`libvirt-events.conf`ファイルを削除します。
++
+* Salt Bundle（`venv-salt-minion`）の場合：
++
+[source,shell]
+----
+rm /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* Salt Minionクライアントの場合:
++
+[source,shell]
+----
+rm /etc/salt/minion.d/libvirt-events.conf
+----
+
+. サービスを再起動します。
++
+* Salt Bundle（`venv-salt-minion`）の場合：
++
+[source,shell]
+----
+systemctl restart venv-salt-minion
+----
++
+* Salt Minionクライアントの場合:
++
+[source,shell]
+----
+systemctl restart salt-minion
+----
+_____
+
+または、{productname}サーバーでSaltコマンドを実行して、複数のクライアントにわたって設定ファイルを削除し、minionサービスを再起動することもできます。
+
+.プロシージャ:Saltを使用した古いlibvirt-events設定の削除
+[role=procedure]
+_____
+. `file.remove`実行モジュールを使用してファイルを削除します。
++
+* Salt Bundle（`venv-salt-minion`）の場合：
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* Salt Minionクライアントの場合:
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/salt/minion.d/libvirt-events.conf
+----
+
+. サービスを再起動します。
++
+* Salt Bundle（`venv-salt-minion`）の場合：
++
+[source,shell]
+----
+salt '<target>' service.restart venv-salt-minion
+----
++
+* Salt Minionクライアントの場合:
++
+[source,shell]
+----
+salt '<target>' service.restart salt-minion
+----
+_____
+
+設定ファイルを削除してminionサービスを再起動すると、minionは`libvirt_events`エンジンを読み込まなくなり、minionログにエラーメッセージが記録されなくなります。

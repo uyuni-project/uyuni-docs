@@ -1,9 +1,9 @@
 [[connect.payg.instances]]
 = 连接 {payg} 实例
 :description: 将您的云实例连接到 SUSE Multi-Linux Manager，以访问其他产品和存储库
-:revdate: 2026-05-06
+:revdate: 2026-10-07
 :page-revdate: {revdate}
-:page-author: SUSE 产品与解决方案文档团队
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -24,6 +24,10 @@
 
 * {productname} 服务器可以直接或通过堡垒连接到 {payg} 实例（最好位于同一区域）
 
+* SSH 用户帐户具有无密码 `sudo` 访问权限，可在 {payg} 实例上运行 Python 解释器。
+标准公有云镜像为默认管理用户配置了此访问权限。
+如果您使用自定义用户，请在实例上的 `/etc/sudoers` 中配置无密码 `sudo` 访问权限。
+
 * 需要一个基本的 {scc} 账户。在 {scc}menu:管理员[设置向导> 组织凭据] 中输入您的有效 凭据。此账户是访问 {productname} 客户端工具以进行启动所必需的，无论 {payg} 实例如何。
 
 * 如果您将 {payg} 实例启动到 {productname}，它将禁用其 {payg} 存储库，然后添加从 RMT 服务器镜像数据的存储库。最终结果将是 {payg} 实例从 RMT 服务器获取相同的存储库，但通过 {productname} 服务器本身。当然，存储库仍然可以主要从 SCC 设置。
@@ -36,6 +40,7 @@
 [[proc-connecting-new-payg]]
 .过程：升级连接新的 {payg} 实例
 [role=procedure]
+_____
 . 在 {productname} {webui} 中，导航到 menu:管理员[设置向导> {payg}]，然后单击 btn:[添加 {payg}]。
 . 从页面部分 `{payg} connection Description`开始。
 . 在 `Description`字段中，添加描述。
@@ -43,6 +48,33 @@
 . 在 `Host`字段中，输入要从 {productname}连接的实例 DNS 或 IP 地址。
 . 在 `SSH Port`字段中输入端口号或使用默认值 22。
 . 在 `User`字段中输入云中指定的用户名。
++
+[NOTE]
+====
+{productname} 服务器通过 SSH 连接到实例，并使用 `sudo` 运行收集凭证的 Python 脚本。
+公有云镜像禁用了 `root` 用户的直接 SSH 登录，并配置了具有无密码 `sudo` 访问权限的默认管理用户（例如 AWS 上的 `ec2-user` 或 Azure 上的 `azureuser`）。
+
+如果您使用自定义用户帐户，或者更改了默认 `sudo` 权限，请在实例上的 `/etc/sudoers` 中为 Python 解释器配置无密码 `sudo` 访问权限：
+
+* 在 {sle} 上：
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python3
+----
+* 在 {rhel} 8 或更高版本上：
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/libexec/platform-python
+----
+* 在 {rhel} 7 上：
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python
+----
+
+凭证收集任务以非交互方式运行。
+如果 `sudo` 需要密码，则任务会失败。
+====
 . 在 `Password`字段中输入密码。
 . 在 `SSH Private Key`字段中输入实例密钥。
 . 在 `SSH Private Key Passphrase`字段中输入密钥密码。
@@ -51,6 +83,7 @@
 ====
 身份验证密钥必须采用 PEM 格式。
 ====
+_____
 
 如果您不是直接连接到实例，而是通过 SSH 堡垒连接，请继续进行 <<proc-adding-ssh-bastion-connection-data>>。
 
@@ -59,6 +92,7 @@
 [[proc-adding-ssh-bastion-connection-data]]
 .过程：升级添加 SSH 堡垒连接数据
 [role=procedure]
+_____
 . 导航至页面部分 `Bastion SSH connection data`。
 . 在 `Host`字段中输入堡垒主机名。
 . 在 `SSH Port`字段中输入堡垒端口号。
@@ -66,12 +100,14 @@
 . 在 `Password`字段中输入堡垒密码。
 . 在 `SSH Private Key`字段中输入堡垒密钥。
 . 在 `SSH Private Key Passphrase`字段中输入堡垒密钥密码。
+_____
 
 使用 <<proc-finishing-payg-connecting>> 完成设置过程。
 
 [[proc-finishing-payg-connecting]]
 .过程：升级完成 {payg} 连接。
 [role=procedure]
+_____
 . 要完成添加新 {payg} 连接数据的过程，请单击 btn:[]创建。
 . 返回 {payg}连接数据 `Details`页面。
     更新的连接状态显示在名为 `Information`的顶部部分。
@@ -82,6 +118,7 @@
 ====
 如果在任何时候输入了无效数据，新创建的实例会显示在 `Admin > Setup Wizard > {payg}`中，同时 `Status`列会显示错误消息。
 ====
+_____
 
 
 一旦服务器上有可用的身份验证信息，可用产品列表即会更新。
@@ -115,8 +152,16 @@
 为避免这种情况，请保持连接的实例运行。
 
 {payg} 实例保持与 {productname} 服务器的连接，除非 SSH 连接数据被明确删除。
-要删除与实例的 SSH 连接数据，请使用 <<proc-deleting-connection-data-to-instance>>。
- 
+
+[IMPORTANT]
+====
+删除{payg}连接配置或其SSH连接数据会对您的服务器产生以下影响：
+
+* 已同步的软件通道和软件包将保留在服务器数据库和软件包存储中。删除连接不会自动去除任何现有数据。
+* 由于删除连接会去除已获取的公有云凭据，因此这些通道的所有未来同步（`reposync`）都将失败（通常会出现 HTTP 401 未授权或凭据过期错误）。
+* 要恢复通道同步，您必须重新建立有效的{payg}连接以获取新的凭据。
+====
+
 
 {payg} 实例可能并非在任何时间都可从 {productname} 服务器访问。
 
@@ -158,6 +203,19 @@
 
 检查身份凭证::
 * 如果脚本无法收集凭证，将会在日志和 {webui} 中提供正确的错误消息。
+* 如果 SSH 用户帐户缺少无密码 `sudo` 访问权限，Taskomatic 日志会报告如下错误：
++
+----
+sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper
+----
++
+或：
++
+----
+sudo: a password is required
+----
++
+要解决此问题，请为连接的实例上的 Python 解释器配置无密码 `sudo` 访问权限。
 * 如果凭证无法工作，`reposync`应该会显示正确的错误消息。
 
 使用 `registercloudguest`::

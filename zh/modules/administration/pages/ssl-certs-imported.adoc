@@ -1,9 +1,9 @@
 [[ssl-certs-import]]
 = 导入 SSL 证书
 :description: 按照这些步骤为您的 SUSE Multi-Linux Manager 安装配置 SSL 证书或替换现有证书
-:revdate: 2025-06-20
+:revdate: 2026-08-28
 :page-revdate: {revdate}
-:page-author: SUSE 产品与解决方案文档团队
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -51,7 +51,7 @@ SSL 服务器证书的主机名必须与其部署到的计算机的完全限定�
 
 .过程：升级在新的 {productname} 服务器上导入证书
 [role=procedure]
-____
+_____
 . 根据 {productname} 中的说明部署 xref:installation-and-upgrade:install-server.adoc[] 服务器。
   确保将正确的文件作为参数传递给 `mgradm install podman`。
   这些参数是：
@@ -69,7 +69,7 @@ ____
       --ssl-db-cert string             Database certificate path
       --ssl-db-key string              Database key path
 ----
-____
+_____
 
 中间 CA 可以在指定的 `--ssl-ca-root` 文件中可用，或者作为额外选项指定 `--ssl-ca-intermediate`。
 `--ssl-ca-intermediate` 选项可以多次指定。
@@ -83,7 +83,7 @@ ____
 
 .过程：升级在新的 {productname} 代理上导入证书
 [role=procedure]
-____
+_____
 . 根据 {productname} 中的说明安装 xref:installation-and-upgrade:install-proxy.adoc[] 代理。
 
 . 按照提示完成设置。
@@ -96,7 +96,7 @@ ____
 使用不同 CA 签署的证书不匹配。
 ====
 
-____
+_____
 
 
 [[ssl-certs-import-replace]]
@@ -117,7 +117,7 @@ ____
 
 .过程：升级替换所有现有证书
 [role=procedure]
-____
+_____
 . 以下内容假设您拥有 `root-ca.pem`、`intermediate-ca1.pem`、`intermediate-ca2.pem`、`server.pem` 和 `server.key` 文件。
   这可能会因服务器证书签名链中中间 CA 的数量而有所不同。
 
@@ -146,12 +146,12 @@ podman secret create --replace uyuni-db-ca $path_to_database_ca_certificate
 podman secret create --replace uyuni-db-cert $path_to_combined_database_certificate
 podman secret create --replace uyuni-db-key $path_to_database_key
 ----
-____
+_____
 
 
 .过程：升级重启服务器
 [role=procedure]
-____
+_____
 . 在容器主机上，重启服务以应用更改：
 
 +
@@ -160,20 +160,86 @@ ____
 ----
 mgradm restart
 ----
-____
+_____
 
 
-如果您使用代理，则需要为每个代理生成一个服务器证书 RPM，使用它们的主机名和 cname。
-生成一个新的配置tarball，并进行部署。
+// bsc#1271329
+[[ssl-certs-import-replace-proxy]]
+== 替换代理上的证书
 
-ifeval::[{mlm-content} == true]
-有关更多信息，请参见 xref:installation-and-upgrade:container-deployment/mlm/proxy-deployment-mlm.adoc#_generate_proxy_configuration[]。
-endif::[]
+如果您正在使用 {productname} 代理，则在替换 {productname} 服务器上的证书后，必须重新生成并重新部署代理的配置。
+这可确保代理信任服务器的新 CA，并使用其自身更新后的服务器证书。
 
-ifeval::[{uyuni-content} == true]
-有关更多信息，请参见 xref:installation-and-upgrade:container-deployment/uyuni/proxy-deployment-uyuni.adoc#proxy-setup-containers-generate-config[]。 +
-proxy-deployment-uyuni.adoc
-endif::[]
+不支持使用 Web UI 生成代理配置来替换证书。您必须从命令行使用 `spacecmd`。
+
+.过程：升级替换 {productname} 代理上的证书
+[role=procedure]
+_____
+. 在您的 {productname} 服务器容器主机上，将根 CA 证书（`ca.crt`）、代理证书（`proxy.crt`）和代理私钥（`proxy.key`）复制到服务器容器中：
++
+[source,shell]
+----
+for f in ca.crt proxy.crt proxy.key; do
+  mgrctl cp $f server:/tmp/$f
+done
+----
+
+. 如果您的环境使用一个或多个中间 CA，也请将它们复制到容器中：
++
+[source,shell]
+----
+mgrctl cp intermediateCA.pem server:/tmp/intermediateCA.pem
+----
+
+. 在服务器容器内执行 `spacecmd proxy_container_config` 以生成新的配置归档文件，并替换 FQDN 和管理员电子邮件：
++
+[source,shell]
+----
+mgrctl exec -ti 'spacecmd proxy_container_config -- -p 8022 pxy.example.com srv.example.com 2048 email@example.com /tmp/ca.crt /tmp/proxy.crt /tmp/proxy.key -o /tmp/config.tar.gz'
+----
++
+如果您在上一步中复制了中间 CA，请附加 `-i` 参数：
++
+[source,shell]
+----
+mgrctl exec -ti 'spacecmd proxy_container_config -- -p 8022 -i /tmp/intermediateCA.pem pxy.example.com srv.example.com 2048 email@example.com /tmp/ca.crt /tmp/proxy.crt /tmp/proxy.key -o /tmp/config.tar.gz'
+----
+
+. 将生成的配置归档文件从服务器容器复制到服务器主机：
++
+[source,shell]
+----
+mgrctl cp server:/tmp/config.tar.gz .
+----
+
+. 将 `config.tar.gz` 归档文件传输到代理主机：
++
+[source,shell]
+----
+scp config.tar.gz root@pxy.example.com:/root/
+----
+
+. 在代理主机上，停止代理：
++
+[source,shell]
+----
+mgrpxy stop
+----
+
+. 在代理主机上安装新配置：
++
+[source,shell]
+----
+mgrpxy install config.tar.gz
+----
+
+. 启动代理：
++
+[source,shell]
+----
+mgrpxy start
+----
+_____
 
 
 
@@ -198,7 +264,7 @@ mgrctl exec mgr-package-rpm-certificate-osimage
 
 .过程：升级在客户端上部署根 CA
 [role=procedure]
-____
+_____
 . 在 {productname} {webui} 中，导航到 menu:系统[概述]。
 
 . 选中所有客户端以将其添加到系统集管理器。
@@ -208,4 +274,4 @@ ____
 . 在 `States` 字段中，单击 btn:[应用] 以应用系统状态。
 
 . 在 `Highstate` 页面中，单击 btn:[应用高状态] 以将更改传播到客户端。
-____
+_____

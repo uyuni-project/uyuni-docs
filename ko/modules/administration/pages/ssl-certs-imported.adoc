@@ -1,9 +1,9 @@
 [[ssl-certs-import]]
 = SSL 인증서 임포트
 :description: 이 절차를 따라 SUSE Multi-Linux Manager 설치를 위한 SSL 인증서를 구성하거나 기존 인증서를 교체하십시오.
-:revdate: 2025-06-20
+:revdate: 2026-08-28
 :page-revdate: {revdate}
-:page-author: SUSE 제품 및 솔루션 문서 팀
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -51,7 +51,7 @@ SSL 서버 인증서의 호스트 이름은 이를 배포하는 시스템의 정
 
 .절차 새 {productname} 서버에 인증서를 가져오기
 [role=procedure]
-____
+_____
 . xref:installation-and-upgrade:install-server.adoc[]의 지침에 따라 {productname} 서버를 배포하십시오.
   올바른 파일을 `mgradm install podman`에 대한 매개변수로 전달해야 합니다.
   매개변수는 다음과 같습니다:
@@ -69,7 +69,7 @@ ____
       --ssl-db-cert string             Database certificate path
       --ssl-db-key string              Database key path
 ----
-____
+_____
 
 중간 CA는 `--ssl-ca-root`로 지정된 파일에 있을 수 있거나, `--ssl-ca-intermediate`로 추가 옵션으로 지정될 수 있습니다.
 `--ssl-ca-intermediate` 옵션은 여러 번 지정할 수 있습니다.
@@ -83,7 +83,7 @@ ____
 
 .절차 새 {productname} 프록시에 인증서 가져오기
 [role=procedure]
-____
+_____
 . xref:installation-and-upgrade:install-proxy.adoc[]의 지침에 따라 {productname} 프록시를 설치하십시오.
 
 . 프롬프트를 따라 설정을 완료합니다.
@@ -96,7 +96,7 @@ ____
 서로 다른 CA로 서명된 인증서는 일치하지 않습니다.
 ====
 
-____
+_____
 
 
 [[ssl-certs-import-replace]]
@@ -117,7 +117,7 @@ ____
 
 .절차 모든 기존 인증서 교체
 [role=procedure]
-____
+_____
 . 다음은 `root-ca.pem`, `intermediate-ca1.pem`, `intermediate-ca2.pem`, `server.pem` 및 `server.key` 파일이 있다고 가정합니다.
   서버 인증서 서명 체인의 중간 CA 수에 따라 다를 수 있습니다.
 
@@ -146,12 +146,12 @@ podman secret create --replace uyuni-db-ca $path_to_database_ca_certificate
 podman secret create --replace uyuni-db-cert $path_to_combined_database_certificate
 podman secret create --replace uyuni-db-key $path_to_database_key
 ----
-____
+_____
 
 
 .절차 서버를 재시작합니다.
 [role=procedure]
-____
+_____
 . 컨테이너 호스트에서 서비스를 재시작하여 변경사항을 적용합니다.
 
 +
@@ -160,20 +160,86 @@ ____
 ----
 mgradm restart
 ----
-____
+_____
 
 
-프록시를 사용하는 경우, 각 프록시에 대해 호스트 이름 및 cname을 사용하여 서버 인증서 RPM을 생성해야 합니다.
-새 구성 tarball을 생성하고 배포합니다.
+// bsc#1271329
+[[ssl-certs-import-replace-proxy]]
+== 프록시의 인증서 교체
 
-ifeval::[{mlm-content} == true]
-자세한 내용은 xref:installation-and-upgrade:container-deployment/mlm/proxy-deployment-mlm.adoc#_generate_proxy_configuration[]을 참조하십시오.
-endif::[]
+{productname} 프록시를 사용하는 경우 {productname} 서버에서 인증서를 교체한 후 프록시 구성을 다시 생성하고 재배포해야 합니다.
+이렇게 하면 프록시가 서버의 새 CA를 신뢰하고 자체 업데이트된 서버 인증서를 사용하게 됩니다.
 
-ifeval::[{uyuni-content} == true]
-자세한 내용은 xref:installation-and-upgrade:container-deployment/uyuni/proxy-deployment-uyuni.adoc#proxy-setup-containers-generate-config[]을 참조하십시오.
-proxy-deployment-uyuni.adoc
-endif::[]
+웹 UI를 사용하여 프록시 구성을 생성하는 것은 인증서 교체 시 지원되지 않습니다. 명령줄에서 `spacecmd`을(를) 사용해야 합니다.
+
+.절차 {productname} 프록시의 인증서 교체
+[role=procedure]
+_____
+. {productname} 서버 컨테이너 호스트에서 루트 CA 인증서(`ca.crt`), 프록시 인증서(`proxy.crt`) 및 프록시 개인 키(`proxy.key`)를 서버 컨테이너로 복사하십시오:
++
+[source,shell]
+----
+for f in ca.crt proxy.crt proxy.key; do
+  mgrctl cp $f server:/tmp/$f
+done
+----
+
+. 환경에서 하나 이상의 중간 CA를 사용하는 경우 해당 CA도 컨테이너로 복사하십시오:
++
+[source,shell]
+----
+mgrctl cp intermediateCA.pem server:/tmp/intermediateCA.pem
+----
+
+. 서버 컨테이너 내부에서 `spacecmd proxy_container_config`을(를) 실행하여 FQDN 및 관리자 이메일을 교체하고 새 구성 아카이브를 생성하십시오:
++
+[source,shell]
+----
+mgrctl exec -ti 'spacecmd proxy_container_config -- -p 8022 pxy.example.com srv.example.com 2048 email@example.com /tmp/ca.crt /tmp/proxy.crt /tmp/proxy.key -o /tmp/config.tar.gz'
+----
++
+이전 단계에서 중간 CA를 복사한 경우 `-i` 매개변수를 추가하십시오:
++
+[source,shell]
+----
+mgrctl exec -ti 'spacecmd proxy_container_config -- -p 8022 -i /tmp/intermediateCA.pem pxy.example.com srv.example.com 2048 email@example.com /tmp/ca.crt /tmp/proxy.crt /tmp/proxy.key -o /tmp/config.tar.gz'
+----
+
+. 생성된 구성 아카이브를 서버 컨테이너에서 서버 호스트로 복사하십시오:
++
+[source,shell]
+----
+mgrctl cp server:/tmp/config.tar.gz .
+----
+
+. `config.tar.gz` 아카이브를 프록시 호스트로 전송하십시오:
++
+[source,shell]
+----
+scp config.tar.gz root@pxy.example.com:/root/
+----
+
+. 프록시 호스트에서 프록시를 취소하십시오:
++
+[source,shell]
+----
+mgrpxy stop
+----
+
+. 프록시 호스트에 새 구성을 설치하십시오:
++
+[source,shell]
+----
+mgrpxy install config.tar.gz
+----
+
+. 프록시를 시작하십시오:
++
+[source,shell]
+----
+mgrpxy start
+----
+_____
 
 
 
@@ -198,7 +264,7 @@ mgrctl exec mgr-package-rpm-certificate-osimage
 
 .절차 클라이언트에 루트 CA 배포
 [role=procedure]
-____
+_____
 . {productname} {webui}에서 menu:시스템[개요]로 이동합니다.
 
 . 시스템 설정 관리자에 추가하려면 모든 클라이언트를 선택합니다.
@@ -208,4 +274,4 @@ ____
 . `States` 필드에서 btn:[적용]을 클릭하여 시스템 상태를 적용합니다.
 
 . `Highstate` 페이지에서 btn:[Highstate 적용]을 클릭하여 변경 사항을 클라이언트에 전파합니다.
-____
+_____

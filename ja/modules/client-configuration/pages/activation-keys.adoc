@@ -1,9 +1,9 @@
 [[activation-keys]]
 = アクティベーションキー
 :description: SUSE Multi-Linux Managerでアクティベーションキーを作成および適用することにより、クライアントのソフトウェア権限を構成および管理します。
-:revdate: 2025-02-11
+:revdate: 2026-08-19
 :page-revdate: {revdate}
-:page-author: SUSE製品およびソリューションドキュメンテーションチーム
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -34,36 +34,13 @@ image::provision-config-keys.png[scaledwidth=80%]
 
 
 
-.プロシージャ:アクティベーションキーの作成
-. {productname} {webui}で、管理者として、menu:システム[アクティベーションキー]に移動します。
-. btn:[キーの作成]ボタンをクリックします。
-. `Activation Key Details`ページで、`Description`フィールドにアクティベーションキーの説明を入力します。
-. `Key`フィールドにアクティベーションキーの名前を入力します。
-  たとえば、`SLES15-{sp-version}`は{sles}{nbsp}15{nbsp}{sp-version}の場合です。
-+
-[IMPORTANT]
-====
-* `Key`フィールドには、{suse}製品のためにカンマや二重引用符を使用しないでください。
-ただし、Red Hat製品にはカンマを*使用する必要があります*。
+ifndef::backend-pdf[]
+include::client-configuration:partial$snippet-creating-activation-key.adoc[]
+endif::[]
 
-* 他のすべての文字を使用できますが、`<> (){}`（スペースを含む）は自動的に削除されます。
-
-* フィールドが空のままの場合、ランダムな文字列が生成されます。
-====
-+
-. `Usage`で、キーが使用できる回数を入力するか、無制限の場合は空欄のままにしてください。
-. `Base Channels`ドロップダウンボックスから適切なベースソフトウェアチャンネルを選択すると、関連する子チャンネルが自動的に表示されます。
-  詳細については、xref:reference:admin/setup-wizard.adoc[]およびxref:administration:custom-channels.adoc[]を参照してください。
-. 必要な`Child Channels`を選択します（必須の{susemgr}ツールや更新チャンネルなど）。
-. オプションを有効にする必要がある場合は、`Add-On System Types`チェックボックスをオンにします。
-  システムタイプに関する詳細は、xref:client-configuration:system-types.adoc[]を参照してください。
-. `Contact Method`は`Default`に設定したままにすることをお勧めします。
-  連絡方法に関する詳細は、xref:client-configuration:contact-methods-intro.adoc[]を参照してください。
-. `Universal Default`設定はオフのままにすることをお勧めします。
-. btn:[アクティベーションキーの作成]をクリックしてアクティベーションキーを作成します。
-. アクティベーションキーが作成されると、ページには`Add-On System Types`のリストの下に、追加のチェックボックス`Configuration File Deployment`が表示されます。
-  登録時にシステムに設定ファイルをデプロイすることを有効にするには、このチェックボックスを選択します。
-. btn:[アクティベーションキーの更新]をクリックして変更を保存します。
+ifdef::backend-pdf[]
+include::../partials/snippet-creating-activation-key.adoc[]
+endif::[]
 
 アクティベーションキーの作成が完了すると、ページの上部に追加のタブが表示されます。
 それらを使用して追加機能の確認や設定ができます。
@@ -79,7 +56,6 @@ image::provision-config-keys.png[scaledwidth=80%]
 [[activation-keys-reactivation]]
 == 再アクティベーションキー
 
-
 再アクティベーションキーは、クライアントを再登録し、すべての{productname}設定を復元するために一度だけ使用できます。
 再アクティベーションキーはクライアント固有であり、システムID、履歴、グループ、およびチャネルを含みます。
 
@@ -88,7 +64,7 @@ btn:[新しいキーを生成]をクリックして再アクティベーショ�
 後で使用するためにキーの詳細を記録してください。
 特定のシステムIDに関連付けられていない通常のアクティベーションキーとは異なり、ここで作成されたキーはmenu:システム[アクティベーションキー]ページには表示されません。
 
-再アクティベーションキーを作成したら、それを`management_key`の`/etc/salt/minion.d/susemanager.conf`グレインとして使用できます。
+再アクティベーションキーを作成したら、それを`management_key`の`/etc/venv-salt-minion/minion.d/susemanager.conf`グレイン（従来のクライアントの場合は`/etc/salt/minion.d/susemanager.conf`）として使用できます。
 例:
 
 ----
@@ -108,6 +84,23 @@ grains:
 プロファイルベースの自動インストールが進行中の間は、このキーを再生成、削除、または使用しないでください。
 そうすると、自動インストールが失敗します。
 ====
+
+=== 再アクティベーションキーに関する警告と動作
+
+システムの削除::
+登録済みのクライアントをサーバーから削除すると、その再アクティベーションキーは永久に無効になります。クライアントの再登録または再ブートストラップのみを行う場合は、サーバーレコードを削除しないでください。
+
+クライアント側での登録解除::
+システム履歴を保持したまま再ブートストラップを行うには、クライアント側でのみ登録を解除し（minionサービスを停止し、ローカルのキー/設定を削除します）、サーバーレコードをそのまま残すことで、再アクティベーションキーがシステムIDを再関連付けできるようにします。
+
+Saltキーの競合::
+古いSaltキーがサーバーに残っていると、再ブートストラップは失敗します。ブートストラップの前に、menu:システム[キー]（{webui}内）またはサーバーCLIの`salt-key -d <minion_id>`を使用して、既存のキーを削除してください。
+
+Minion IDと名前の復元::
+再アクティベーションキーを使用してブートストラップを行うと、Minion IDおよびシステム名に対するクライアント側またはWeb UIでの変更は、初期登録時に記録された元の値に戻ります。アクティブなクライアントのホスト名は、システム情報で動的に更新されます。
+
+アクティベーションキーの組み合わせ::
+アクティベーションキーと再アクティベーションキーの両方を指定すると、アクティベーションキーのシステムグループと設定チャネルが再アクティベーションプロファイルに上書きされるのではなく、追加されます。アクティベーションキーフィールドを`None`のままにしても、悪影響はありません。
 
 
 

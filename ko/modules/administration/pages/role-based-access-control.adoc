@@ -1,9 +1,9 @@
 [[rbac]]
 = 역할 기반 액세스 제어(RBAC)
 :description: SUSE Multi-Linux Manager를 사용하여 역할과 권한을 정의함으로써 역할 기반 액세스 제어(RBAC)를 효과적으로 구현하여 보안을 강화하고 단순화합니다.
-:revdate: 2026-05-13
+:revdate: 2026-10-13
 :page-revdate: {revdate}
-:page-author: SUSE 제품 및 솔루션 문서 팀
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -18,13 +18,28 @@ RBAC의 핵심 원칙에는 다음이 포함됩니다.
 * *감사 가능성:* 사용자 행동 및 권한에 대한 명확한 추적을 허용합니다.
 
 
+[[rbac-architectural-scope]]
+== 아키텍처 범위
+
+{productname}에서 RBAC는 {webui} 및 {productname} API (XML-RPC 및 JSON-RPC) 계층만 제어합니다.
+RBAC 엔진은 이러한 인터페이스에 대한 액세스를 제어합니다.
+
+RBAC는 외부 사용자에 대한 Salt API (`salt-api` 또는 `eauth`)의 기본 인증을 제어하지 않습니다.
+Salt API는 내부 서비스입니다.
+시스템은 {productname} 서버의 내부 루프백 인터페이스를 통해서만 Salt API 포트 (포트 `9080`)에 대한 액세스를 허용합니다.
+서버의 Tomcat 및 Taskomatic 서비스만 Salt API를 사용할 수 있습니다.
+외부 사용자는 Salt API에 직접 로그인할 수 없습니다.
+대신 {productname}이(가) 사용자를 인증하고 RBAC 권한을 확인한 다음 사용자를 대신하여 Salt 명령을 실행합니다.
+네이티브 Salt 인증 및 명령줄 액세스 제어에 대한 자세한 내용은 xref:specialized-guides:salt/salt-access-control.adoc[]에서 확인하십시오.
+
+
 [[rbac-key-concepts]]
 == 주요 RBAC 개념
 
 
 효율적인 RBAC 관리를 위해서는 다음 핵심 개념을 이해하는 것이 매우 중요합니다.
 
-* *역할:* {productname} 내에서 특정 기능 집합을 정의하는 권한의 모음입니다. 역할은 사용자에게 할당되어 사용자에게 통합 권한을 부여합니다.
+* *역할:* {productname} 내에서 특정 기능 집합을 정의하는 권한의 모음입니다.
 
 +
 
@@ -86,6 +101,30 @@ RBAC의 핵심 원칙에는 다음이 포함됩니다.
 | `cm.store.list`     | 수정        | 이미지 저장소를 제거합니다.
 |===
 
+[[namespace-salt-example]]
+.예: Salt 네임스페이스 및 액세스 모드
+[cols="1,1,3", options="header"]
+|===
+| 네임스페이스 | 액세스 모드 | 설명
+| `salt.remote_commands` | 수정 | {webui}(menu:Salt[원격 명령] )을 통해 시스템에서 원격 명령 실행
+| `salt.keys` | 보기 | Salt 클라이언트 키 보기(menu:Salt[키] )
+| `salt.keys` | 수정 | Salt 클라이언트 키 수락, 거절 또는 삭제
+| `salt.formulas` | 보기 | 공식 카탈로그 및 공식 구성 데이터 보기(menu:Salt[공식 카탈로그] )
+| `api.ansible.fetch_playbook_contents` | 수정 | 동기식 Salt 호출을 사용하여 제어 노드에서 플레이북 콘텐츠 가져오기
+| `api.configchannel.sync_salt_files_on_disk` | 수정 | 디스크의 모든 파일을 데이터베이스의 현재 상태로 동기화
+| `api.proxy.bootstrap_proxy` | 수정 | 지정된 Salt 클라이언트에 프록시 컨테이너 배포
+| `api.saltkey.accept` | 수정 | API를 통해 Salt 클라이언트 키 수락
+| `api.saltkey.accepted_list` | 보기 | API를 통해 수락된 Salt 키 목록 표시
+| `api.saltkey.delete` | 수정 | API를 통해 Salt 클라이언트 키 삭제
+| `api.saltkey.denied_list` | 보기 | API를 통해 거부된 Salt 키 목록 표시
+| `api.saltkey.pending_list` | 보기 | API를 통해 보류 중인 Salt 키 목록 표시
+| `api.saltkey.reject` | 수정 | API를 통해 Salt 클라이언트 키 거절
+| `api.saltkey.rejected_list` | 보기 | API를 통해 거절된 Salt 키 목록 표시
+| `api.system.bootstrap` | 수정 | Salt 또는 Salt SSH 관리를 위해 클라이언트 시스템 부팅
+| `api.system.bootstrap_with_private_ssh_key` | 수정 | 개인 SSH 키를 사용하여 Salt 또는 Salt SSH 관리를 위해 시스템 부팅
+| `api.system.get_minion_id_map` | 보기 | Salt 미니언 식별자와 시스템 식별자 간의 매핑 검색
+|===
+
 네임스페이스와 그 설명의 포괄적인 목록은 `access.listNamespaces` API 메서드를 호출하여 검색할 수 있습니다.
 요청 및 응답 형식을 포함한 자세한 정보는 {productname} API 문서를 참조하십시오.
 
@@ -94,7 +133,17 @@ RBAC의 핵심 원칙에는 다음이 포함됩니다.
 == RBAC 관리
 
 RBAC 역할 및 권한 관리는 API 또는 {webui}을 통해 가능합니다.
-웹 UI를 통해 사용자에게 역할을 할당하려면 xref:administration:users.adoc[]를 참조하십시오.
+
+=== {webui}를 통한 RBAC 관리
+
+{webui}에서 menu:Admin[액세스 제어]로 이동하여 사용자 지정 RBAC 역할을 관리하고 권한을 할당할 수 있습니다. 여기에서 btn:[Create Access Group]을 클릭하여 새 역할을 정의하고 해당 권한을 구성할 수 있습니다.
+사용자 지정 역할을 만드는 단계별 지침은 xref:administration:users.adoc#creating-additional-roles[]에서 확인하십시오.
+{webui}에서 액세스 그룹 및 권한 필터를 구성하는 방법에 대한 자세한 내용은 xref:reference:admin/access-control.adoc[]에서 확인하십시오.
+
+[NOTE]
+====
+사전 정의된 역할은 {webui}을 통해 보거나 관리할 수 없습니다. 조직 내에서 생성된 사용자 지정 역할만 menu:Admin[액세스 제어] 섹션에 표시됩니다.
+====
 
 
 === API를 통한 RBAC 관리

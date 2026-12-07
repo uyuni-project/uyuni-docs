@@ -1,9 +1,9 @@
 [[connect.payg.instances]]
 = {payg}インスタンスに接続する
 :description: クラウドインスタンスをSUSE Multi-Linux Managerに接続して、追加の製品とリポジトリにアクセスします
-:revdate: 2026-05-06
+:revdate: 2026-10-07
 :page-revdate: {revdate}
-:page-author: SUSE製品およびソリューションドキュメンテーションチーム
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -24,6 +24,10 @@
 
 * {productname}サーバが直接またはバスチオン経由で{payg}インスタンス（理想的には同じリージョン内）に接続できる
 
+* SSHユーザアカウントには、{payg}インスタンス上でPythonインタプリタを実行するためのパスワードなしの`sudo`アクセス権があります。
+標準のパブリッククラウドイメージでは、デフォルトの管理ユーザに対してこのアクセス権が設定されています。
+カスタムユーザを使用する場合は、インスタンス上の`/etc/sudoers`でパスワードなしの`sudo`アクセス権を設定してください。
+
 * 基本的な{scc}アカウントが必要です。menu:Admin[セットアップウィザード> 組織の認証情報]に有効な{scc}認証情報を入力してください。このアカウントは、{payg}インスタンスに関係なく、起動するための{productname}クライアントツールにアクセスするために必要です。
 
 * {payg}インスタンスを{productname}に起動すると、その{payg}リポジトリが無効になり、RMTサーバからデータをミラーリングした場所からリポジトリが追加されます。最終的な結果は、{payg}インスタンスが{productname}サーバ自体を通じてRMTサーバから同じリポジトリを取得することになります。もちろん、リポジトリは主にSCCから設定することもできます。
@@ -36,6 +40,7 @@
 [[proc-connecting-new-payg]]
 .プロシージャ:新しい{payg}インスタンスに接続する
 [role=procedure]
+_____
 . {productname} {webui}で、menu:Admin[セットアップウィザード> {payg}]に移動し、btn:[追加する{payg}]をクリックします。
 . `{payg} connection Description`ページセクションから開始します。
 . `Description`フィールドに、説明を追加します。
@@ -43,6 +48,33 @@
 . `Host`フィールドに、{productname}から接続するインスタンスのDNSまたはIPアドレスを入力します。
 . `SSH Port`フィールドに、ポート番号を入力するか、デフォルト値22を使用します。
 . `User`フィールドに、クラウドで指定されているユーザー名を入力します。
++
+[NOTE]
+====
+{productname}サーバはSSHでインスタンスに接続し、`sudo`を使用して資格情報を収集するPythonスクリプトを実行します。
+パブリッククラウドイメージでは、`root`ユーザの直接SSHログインが無効になっており、パスワードなしの`sudo`アクセス権を持つデフォルトの管理ユーザが設定されています（例: AWSの`ec2-user`やAzureの`azureuser`）。
+
+カスタムユーザアカウントを使用する場合、またはデフォルトの`sudo`権限を変更した場合は、インスタンス上の`/etc/sudoers`でPythonインタプリタに対するパスワードなしの`sudo`アクセス権を設定してください:
+
+* {sle}の場合:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python3
+----
+* {rhel} 8以降の場合:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/libexec/platform-python
+----
+* {rhel} 7の場合:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python
+----
+
+資格情報収集タスクは非対話形式で実行されます。
+`sudo`でパスワードが必要な場合、タスクは失敗します。
+====
 . `Password`フィールドに、パスワードを入力します。
 . `SSH Private Key`フィールドに、インスタンスのキーを入力します。
 . `SSH Private Key Passphrase`フィールドに、キーのパスフレーズを入力します。
@@ -51,6 +83,7 @@
 ====
 認証キーは常にPEM形式である必要があります。
 ====
+_____
 
 インスタンスに直接接続していない場合、SSHバスティオン経由で接続する場合は、<<proc-adding-ssh-bastion-connection-data>>を進めてください。
 
@@ -59,6 +92,7 @@
 [[proc-adding-ssh-bastion-connection-data]]
 .プロシージャ:SSHバスティオン接続データの追加
 [role=procedure]
+_____
 . `Bastion SSH connection data`ページセクションに移動します。
 . `Host`フィールドに、バスティオンのホスト名を入力します。
 . `SSH Port`フィールドに、バスティオンのポート番号を入力します。
@@ -66,12 +100,14 @@
 . `Password`フィールドに、バスティオンのパスワードを入力します。
 . `SSH Private Key`フィールドに、バスティオンのキーを入力します。
 . `SSH Private Key Passphrase`フィールドに、バスティオンのキーのパスフレーズを入力します。
+_____
 
 <<proc-finishing-payg-connecting>>でセットアッププロセスを完了します。
 
 [[proc-finishing-payg-connecting]]
 .プロシージャ:{payg}の接続を完了する
 [role=procedure]
+_____
 . 新しい{payg}接続データの追加を完了するには、btn:[作成]をクリックしてください。
 . {payg}接続データ `Details` ページに戻ります。
     更新された接続ステータスは、`Information`という名前の上部セクションに表示されます。
@@ -82,6 +118,7 @@
 ====
 いずれかの時点で無効なデータが入力されると、新しく作成されたインスタンスが`Admin > Setup Wizard > {payg}`に表示され、`Status`列にエラーメッセージが表示されます。
 ====
+_____
 
 
 サーバで認証データが利用可能になるとすぐに、利用可能な製品のリストが更新されます。
@@ -115,8 +152,16 @@
 接続されたインスタンスを実行し続けることで、これを回避できます。
 
 {payg}インスタンスは、SSH接続データが明示的に削除されない限り、{productname}サーバに接続されたままです。
-インスタンスへのSSH接続データを削除するには、<<proc-deleting-connection-data-to-instance>>を使用してください。
- 
+
+[IMPORTANT]
+====
+{payg}接続設定またはそのSSH接続データを削除すると、サーバーに以下の影響があります。
+
+* 同期済みのソフトウェアチャネルおよびパッケージは、サーバーのデータベースとパッケージストレージに残ります。接続を削除しても、既存のデータは自動的に削除されません。
+* 接続を削除すると収集されたパブリッククラウドの資格情報が削除されるため、それらのチャネルの今後の同期（`reposync`）はすべて失敗します（通常、HTTP 401 Unauthorizedエラーまたは資格情報の有効期限切れエラーが発生します）。
+* チャネルの同期を再開するには、有効な{payg}接続を再確立して新しい資格情報を取得する必要があります。
+====
+
 
 {payg}インスタンスは、{productname}サーバから常にアクセスできるとは限りません。
 
@@ -158,6 +203,19 @@
 
 資格情報の確認::
 * スクリプトが資格情報の収集に失敗した場合、ログおよび {webui} に適切なエラーメッセージを提供する必要があります。
+* SSHユーザアカウントにパスワードなしの`sudo`アクセス権がない場合、Taskomaticログに次のようなエラーが記録されます:
++
+----
+sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper
+----
++
+または
++
+----
+sudo: a password is required
+----
++
+この問題を解決するには、接続先のインスタンスでPythonインタプリタに対するパスワードなしの`sudo`アクセス権を設定してください。
 * 資格情報が機能しない場合は、`reposync`に適切なエラーが表示されます。
 
 `registercloudguest`の使用::

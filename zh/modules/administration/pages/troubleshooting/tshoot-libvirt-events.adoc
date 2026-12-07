@@ -1,0 +1,126 @@
+[[troubleshooting-libvirt-events]]
+= 对 Salt 客户端显示为关闭状态的问题和 DNS 设置进行查错
+:description: 通过删除过时的 libvirt-events.conf 配置文件，解决迁移后 minion 日志中的 libvirt_events 错误消息。
+:revdate: 2026-10-06
+:page-revdate: {revdate}
+
+////
+PUT THIS COMMENT AT THE TOP OF TROUBLESHOOTING SECTIONS
+
+Troubleshooting format:
+
+One sentence each:
+Cause: What created the problem?
+Consequence: What does the user see when this happens?
+Fix: What can the user do to fix this problem?
+Result: What happens after the user has completed the fix?
+
+If more detailed instructions are required, put them in a "Resolving" procedure:
+.Procedure: Resolving Widget Wobbles
+[role=procedure]
+_____
+. First step
+. Another step
+. Last step
+_____
+////
+
+在 {productname} 的早期版本（例如 {susemgr}{nbsp}4.3）中，使用 `Virtualization Host` 系统类型接入客户端会部署一个事件侦听器配置文件（`/etc/venv-salt-minion/minion.d/libvirt-events.conf` 或 `/etc/salt/minion.d/libvirt-events.conf`）。
+此配置使 Salt `libvirt_events` 引擎能够监控主机上的虚拟化事件。
+在较新的 {productname} 版本中，此引擎已不再使用，也不再受支持。
+但是，当您从早期版本迁移或升级 {productname} 时，此配置文件可能会保留在之前已接入的 minion 上。
+
+当 minion 启动时，`libvirt_events` 引擎会尝试连接到本地 libvirt 套接字。
+minion 日志文件（Salt 捆绑包为 `/var/log/venv-salt-minion.log`，经典 Salt minion 为 `/var/log/salt/minion`）会反复记录如下错误消息：
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Operation not supported: Cannot use direct socket mode if no URI is set. For more information see https://libvirt.org/kbase/failed_connection_after_install.html
+libvirt.libvirtError: Operation not supported: Cannot use direct socket mode if no URI is set.
+----
+
+或：
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+libvirt.libvirtError: Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+----
+
+要解决此问题，请从受影响的 minion 中删除过时的 `libvirt-events.conf` 配置文件，并重启 minion 服务。
+
+.过程：升级删除客户端上过时的 libvirt-events 配置
+[role=procedure]
+_____
+. 在受影响的客户端上，删除 `libvirt-events.conf` 文件：
++
+* 对于 Salt 捆绑包（`venv-salt-minion`）：
++
+[source,shell]
+----
+rm /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* 对于 Salt 受控端客户端：
++
+[source,shell]
+----
+rm /etc/salt/minion.d/libvirt-events.conf
+----
+
+. 重启该服务：
++
+* 对于 Salt 捆绑包（`venv-salt-minion`）：
++
+[source,shell]
+----
+systemctl restart venv-salt-minion
+----
++
+* 对于 Salt 受控端客户端：
++
+[source,shell]
+----
+systemctl restart salt-minion
+----
+_____
+
+或者，您可以通过在 {productname} 服务器上执行 Salt 命令，在多个客户端上删除配置文件并重启 minion 服务：
+
+.过程：升级使用 Salt 删除过时的 libvirt-events 配置
+[role=procedure]
+_____
+. 使用 `file.remove` 执行模块删除该文件：
++
+* 对于 Salt 捆绑包（`venv-salt-minion`）：
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* 对于 Salt 受控端客户端：
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/salt/minion.d/libvirt-events.conf
+----
+
+. 重启该服务：
++
+* 对于 Salt 捆绑包（`venv-salt-minion`）：
++
+[source,shell]
+----
+salt '<target>' service.restart venv-salt-minion
+----
++
+* 对于 Salt 受控端客户端：
++
+[source,shell]
+----
+salt '<target>' service.restart salt-minion
+----
+_____
+
+删除配置文件并重启 minion 服务后，minion 将不再加载 `libvirt_events` 引擎，错误消息也不会再出现在 minion 日志中。

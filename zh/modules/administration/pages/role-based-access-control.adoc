@@ -1,9 +1,9 @@
 [[rbac]]
 = 基于角色的访问控制 (RBAC)
 :description: 通过定义角色和权限，使用SUSE Multi-Linux Manager有效实施基于角色的访问控制（RBAC），以增强安全性并简化管理。
-:revdate: 2026-05-13
+:revdate: 2026-10-13
 :page-revdate: {revdate}
-:page-author: SUSE 产品与解决方案文档团队
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -18,13 +18,28 @@ RBAC 的核心原则包括：
 * *可审计性:*能够清晰跟踪用户的操作及权限配置。
 
 
+[[rbac-architectural-scope]]
+== 架构范围
+
+在 {productname} 中，RBAC 仅控制 {webui} 和 {productname} API（XML-RPC 和 JSON-RPC）层。
+RBAC 引擎控制对这些接口的访问。
+
+RBAC 不控制外部用户对 Salt API（`salt-api` 或 `eauth`）的原生身份验证。
+Salt API 是一项内部服务。
+系统仅允许从 {productname} 服务器的内部环回接口访问 Salt API 端口（端口 `9080`）。
+只有服务器上的 Tomcat 和 Taskomatic 服务可以使用 Salt API。
+外部用户无法直接登录 Salt API。
+相反，{productname} 会对用户进行身份验证，检查其 RBAC 权限，然后代表用户运行 Salt 命令。
+有关原生 Salt 身份验证和命令行访问控制的更多信息，请参阅xref:specialized-guides:salt/salt-access-control.adoc[]。
+
+
 [[rbac-key-concepts]]
 == RBAC 核心概念
 
 
 理解以下核心概念对于高效管理 RBAC 至关重要：
 
-* *角色：*一组定义特定能力的权限集合，位于{productname}内。角色分配给用户后，用户将获得该角色对应的所有聚合权限。
+* *角色：*一组定义特定能力的权限集合，位于{productname}内。
 
 +
 
@@ -86,6 +101,30 @@ RBAC 的核心原则包括：
 | `cm.store.list`     | 修改        | 删除映像存储
 |===
 
+[[namespace-salt-example]]
+.示例：Salt 名称空间和访问模式
+[cols="1,1,3", options="header"]
+|===
+| 名称空间 | 访问方式 | 说明
+| `salt.remote_commands` | 修改 | 通过{webui}（menu:Salt[远程命令] ）在系统上执行远程命令
+| `salt.keys` | 查看 | 查看 Salt 客户端密钥（menu:Salt[密钥] ）
+| `salt.keys` | 修改 | 接受、拒绝或删除 Salt 客户端密钥
+| `salt.formulas` | 查看 | 查看公式目录和公式配置数据（menu:Salt[公式目录] ）
+| `api.ansible.fetch_playbook_contents` | 修改 | 使用同步 Salt 调用从控制节点获取 playbook 内容
+| `api.configchannel.sync_salt_files_on_disk` | 修改 | 将磁盘上的所有文件同步到数据库的当前状态
+| `api.proxy.bootstrap_proxy` | 修改 | 在指定的 Salt 客户端上部署代理容器
+| `api.saltkey.accept` | 修改 | 通过 API 接受 Salt 客户端密钥
+| `api.saltkey.accepted_list` | 查看 | 通过 API 列出已接受的 Salt 密钥
+| `api.saltkey.delete` | 修改 | 通过 API 删除 Salt 客户端密钥
+| `api.saltkey.denied_list` | 查看 | 通过 API 列出被拒绝的 Salt 密钥
+| `api.saltkey.pending_list` | 查看 | 通过 API 列出待处理的 Salt 密钥
+| `api.saltkey.reject` | 修改 | 通过 API 拒绝 Salt 客户端密钥
+| `api.saltkey.rejected_list` | 查看 | 通过 API 列出已拒绝的 Salt 密钥
+| `api.system.bootstrap` | 修改 | 启动客户端系统以进行 Salt 或 Salt SSH 管理
+| `api.system.bootstrap_with_private_ssh_key` | 修改 | 使用 SSH 私钥启动系统以进行 Salt 或 Salt SSH 管理
+| `api.system.get_minion_id_map` | 查看 | 检索 Salt minion 标识符与系统标识符之间的映射
+|===
+
 可以通过调用 `access.listNamespaces` API 方法来获取名称空间及其描述的综合列表。
 有关详细信息，包括请求和响应格式，请参阅 {productname} API 文档。
 
@@ -94,7 +133,17 @@ RBAC 的核心原则包括：
 == RBAC 管理
 
 可以通过 API 或 {webui} 管理 RBAC 角色和权限。
-要通过网页 UI 将角色分配给用户，请参阅 xref:administration:users.adoc[]。
+
+=== 通过 {webui} 管理 RBAC
+
+在 {webui} 中，您可以通过导航至 menu:Admin[访问控制] 来管理自定义 RBAC 角色并分配权限。在此处，您可以点击 btn:[Create Access Group] 来定义新角色并配置其权限。
+有关创建自定义角色的分步说明，请参阅xref:administration:users.adoc#creating-additional-roles[]。
+有关在{webui}中配置访问组和权限筛选器的更多信息，请参阅xref:reference:admin/access-control.adoc[]。
+
+[NOTE]
+====
+预定义角色无法通过 {webui} 查看或管理。只有在您组织内创建的自定义角色才会在 menu:Admin[访问控制] 部分中可见。
+====
 
 
 === 通过 API 管理 RBAC
