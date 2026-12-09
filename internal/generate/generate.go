@@ -44,6 +44,30 @@ func englishEditURL(outputName, langCode string) string {
 	}
 }
 
+// resolveExtensionPaths anchors repository-relative extension entries ("./" or
+// ".") at repoRoot, and leaves package names untouched.
+//
+// Antora resolves an extension request relative to the playbook directory, and
+// the generated playbooks live in translations/{lang}/. A relative entry would
+// therefore resolve inside the translations tree instead of the repository.
+func resolveExtensionPaths(repoRoot string, exts []string) []string {
+	if len(exts) == 0 {
+		return nil
+	}
+	resolved := make([]string, len(exts))
+	for i, ext := range exts {
+		switch {
+		case ext == ".":
+			resolved[i] = repoRoot
+		case strings.HasPrefix(ext, "./"):
+			resolved[i] = filepath.Join(repoRoot, ext[2:])
+		default:
+			resolved[i] = ext
+		}
+	}
+	return resolved
+}
+
 // SiteYML generates translations/{lang}/{output}.site.yml.
 func SiteYML(cfg *config.Config, productName, outputName, langCode, repoRoot string) error {
 	lang, err := cfg.LanguageByCode(langCode)
@@ -86,13 +110,15 @@ func SiteYML(cfg *config.Config, productName, outputName, langCode, repoRoot str
 
 	data := struct {
 		templateData
-		SiteURL           string
-		OutputDir         string
-		StartPath         string
-		BundleURL         string
-		SupplementalFiles string
-		RepoRoot          string
-		EditURL           string
+		SiteURL            string
+		OutputDir          string
+		StartPath          string
+		BundleURL          string
+		SupplementalFiles  string
+		RepoRoot           string
+		EditURL            string
+		AntoraExtensions   []string
+		AsciidocExtensions []string
 	}{
 		templateData: templateData{
 			Product: productName,
@@ -102,13 +128,15 @@ func SiteYML(cfg *config.Config, productName, outputName, langCode, repoRoot str
 			Out:     out,
 			Cfg:     cfg,
 		},
-		SiteURL:           siteURL,
-		OutputDir:         filepath.Join(repoRoot, "build", langCode),
-		StartPath:         filepath.Join("translations", langCode),
-		BundleURL:         bundleURL,
-		SupplementalFiles: supp,
-		RepoRoot:          repoRoot,
-		EditURL:           englishEditURL(outputName, langCode),
+		SiteURL:            siteURL,
+		OutputDir:          filepath.Join(repoRoot, "build", langCode),
+		StartPath:          filepath.Join("translations", langCode),
+		BundleURL:          bundleURL,
+		SupplementalFiles:  supp,
+		RepoRoot:           repoRoot,
+		EditURL:            englishEditURL(outputName, langCode),
+		AntoraExtensions:   resolveExtensionPaths(repoRoot, cfg.Antora.Extensions),
+		AsciidocExtensions: resolveExtensionPaths(repoRoot, cfg.AsciidocExtensions),
 	}
 
 	outPath := filepath.Join(repoRoot, "translations", langCode, outputName+".site.yml")
