@@ -27,6 +27,11 @@ if (family === 'page' && !hash) {
 }
 ```
 
+The same call site splits the fragment off before resolving, which is worth
+remembering: `contentCatalog.resolveResource` must be called with the bare
+resource spec, as `convert-resource-ref.js` does with
+`refSpec.substring(0, hash)`.
+
 Only xrefs that carry a `path` attribute reach that resolver at all
 (`@antora/asciidoc-loader/lib/converter/html5.js`), so same-page references are
 unaffected and already show their section title.
@@ -124,9 +129,10 @@ text.
 with `^\s*\d+(?:\.\d+)*\.\s+`, because a number in prose shifts whenever content
 moves; headings themselves keep it.
 
-Consequence, accepted and covered by a test: a heading that genuinely begins
-with a dotted number (`== 4.5 Release notes`) loses that prefix in link text
-too.
+The pattern demands the dot that closes the number, which is how Asciidoctor
+renders it. A genuine title without that dot survives: `4.5 Release notes` stays
+intact. The accepted false positive is a title shaped like `4.5. Release notes`,
+which loses its leading `4.5. ` in link text; a test pins both behaviours.
 
 ### 3.4 Dead targets
 
@@ -188,7 +194,8 @@ refspec pattern (§4.5). Resolve the refspec through
 segments in the index, and substitute.
 
 Refspecs that resolve to a non-page family, or whose fragment is absent from the
-index, are skipped and recorded for the §3.4 warning.
+index, are skipped and recorded for the §3.4 warning. The resource is resolved
+with the fragment removed, as Antora's own converter does.
 
 ### 4.5 Patterns
 
@@ -246,11 +253,19 @@ change.
 
 ### 5.2 Location and contract
 
-Default path is `<playbook.output.dir>/xref-titles.json` (e.g.
-`build/en/xref-titles.json`), overridable with the extension's `titleMap`
-config key. It is not published — Antora publishes an explicit file list — but it
-sits next to the site it describes, and carries `product` and `lang` so a
-consumer can verify it belongs to the build it is reading.
+Path is always `<playbook.output.dir>/xref-titles.json` (e.g.
+`build/en/xref-titles.json`), built with `path.join`. There is deliberately no
+config override: Antora only hands config to a `register` function that declares
+parameters, and a plain string entry in `antora.extensions` carries none, so an
+override would mean switching the entry to the mapping form and passing a path
+through the playbook for a value the playbook directory already determines.
+
+It is not published — Antora publishes an explicit file list — but it sits next to
+the site it describes, and carries `product` and `lang` so a consumer can verify
+it belongs to the build it is reading. `product` is derived from the
+`uyuni-content` / `mlm-content` attributes and `lang` from `page-lang`;
+`siteAsciiDocConfig.attributes` values may be booleans, so both a boolean `true`
+and the string `'true'` count as on.
 
 A failed write is a warning, never a build failure, and nothing in the HTML build
 may depend on the map existing. Ordering is already favourable:
@@ -263,10 +278,11 @@ optional and fall back.
 
 - New file `lib/antora/xref-titles.js`, CommonJS default export `{ register }`
   (the repository has no `package.json` — `.gitignore:20` — so `.js` is CommonJS
-  by default). Antora calls `register` with `this` bound to the generator context
-  (`@antora/site-generator/lib/generator-context.js`), giving `.on()`,
-  `.getLogger()`, `.config`, `.playbook`. Modules are resolved with
-  `userRequire(request, { dot: playbook.dir })`.
+  by default). `register` must declare **no** parameters: Antora then calls
+  `register.call(this)`, binding `this` to the generator context, which is where
+  `.getLogger()` and `.on()` come from. Everything else arrives in the listener's
+  variables object — `contentCatalog`, `playbook`, `siteAsciiDocConfig` — not on
+  `this`. Modules are resolved with `userRequire(request, { dot: playbook.dir })`.
 - `config.yml`: add `'./lib/antora/xref-titles.js'` to `antora.extensions`,
   before `'@antora/lunr-extension'` so the search index stores readable link
   text rather than refspecs.
@@ -360,3 +376,11 @@ humanising, keeping raw output as the fallback when no map is present.
   shape explicitly.
 - **Warning noise.** Dead anchors are reported per build; if the count grows, the
   response is to fix content, not to silence the warning.
+
+The mechanism was validated before planning: a throwaway fixture site (one
+component, two pages, one included partial, one dead anchor) built with Antora
+3.2.3 and this extension produced
+`Administration Guide › SSL Certificates › Podman secrets`, resolved an anchor
+that lives inside an included partial, left labelled, page-level, same-page and
+dead links untouched, warned once about the dead anchor, and wrote a map matching
+§5.1.
