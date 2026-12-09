@@ -225,6 +225,32 @@ Output is written to `build/{lang}/pdf/`.
 
 ---
 
+### Xref titles in HTML
+
+An interdocument xref with a fragment and no label renders as
+`guide › page › section` in HTML, for example
+`Administration Guide › SSL Certificates › Podman secrets` for
+`xref:administration:ssl-certs.adoc#ssl-certs-podman-secrets[]`. All three
+segments are real titles: the guide title comes from the
+`= [.title]#{productname} {productnumber}#: …` line of the module nav file, the
+page title from the page itself, and the section title from the rendered page.
+Nothing is derived from an identifier.
+
+The extension that does this, `lib/antora/xref-titles.js`, also writes
+`build/<lang>/xref-titles.json`: guide, page and section titles keyed as the
+Asciidoctor-PDF xref converter sees them. PDF output does not use it yet.
+
+A fragment whose anchor does not exist keeps its raw reference as link text and
+is reported in one warning per build, so a dead link stays visible. Known dead
+anchors are listed in `scripts/xref_titles_allowlist.txt`; `tests.yml` fails the
+build when a new one appears.
+
+Run the unit tests with:
+
+```bash
+task test:xref-titles
+```
+
 ## Troubleshooting
 
 **`antora: command not found`**
