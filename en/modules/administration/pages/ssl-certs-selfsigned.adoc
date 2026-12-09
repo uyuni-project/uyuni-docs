@@ -4,9 +4,8 @@
 :revdate: 2026-12-09
 :page-revdate: {revdate}
 
-By default, {productname} generates its own certificates.
+By default, {productname} uses generated (self-signed) certificates.
 It creates a root CA and signs the server and database certificates with it.
-This is also called a self-signed setup.
 
 No independent certificate authority checks the details of such a certificate.
 If you want a third-party CA to sign your certificates, see xref:administration:ssl-certs-user-provided.adoc[].
@@ -17,8 +16,13 @@ For the requirements that apply to all certificates, see xref:administration:ssl
 
 == Where the generated files are stored
 
-On Podman, the CA, server, and database certificates and keys are stored as Podman secrets.
+On Podman, the CA certificate, and the server and database certificates and keys, are stored as Podman secrets.
 For the list of secrets, see xref:administration:ssl-certs.adoc#ssl-certs-podman-secrets[].
+
+The private key of the generated CA is not stored in a secret.
+It is kept in the server container in `/root/ssl-build/RHN-ORG-PRIVATE-SSL-KEY`.
+On the container host, this directory is in the `root` Podman volume, usually at `/var/lib/containers/storage/volumes/root/_data/ssl-build`.
+A CA that was added with `mgradm ssl addca` but is not yet in use is staged in `/root/ssl-build-rotation`.
 
 The `rhn-ssl-tool` command, when you run it in the server container as described below, writes its output to the directory you pass with `--dir`.
 The examples on this page use `/root/ssl-build`.
@@ -59,6 +63,7 @@ You can replace only the server certificate, or both the CA and the server certi
 Choose according to what you need to fix:
 
 * If the server certificate expired or stopped working, and the CA is still valid, re-create the server certificate.
+  Clients already trust the CA, so they need no change.
 * If the CA expired, is compromised, or does not mark `X509v3 Basic Constraints` as `critical`, replace the CA.
   The server certificate must then be replaced as well.
 
@@ -113,18 +118,29 @@ mgrctl exec -ti -- 'rhn-ssl-tool --gen-server --dir="/root/ssl-build" --set-coun
 --set-hostname="susemanager.example.com" --set-cname="example.com"'
 ----
 +
-Make sure the `--set-cname` parameter is the fully qualified domain name of your {productname} Server.
-You can use the `--set-cname` parameter multiple times if you require multiple aliases.
+Make sure the `--set-hostname` parameter is the fully qualified domain name of your {productname} Server.
+The certificate always contains this name.
+Use the `--set-cname` parameter for additional aliases.
+You can use it multiple times if you require multiple aliases.
 The `--set-hostname` option decides the name of the output directory.
 
 . Find the private key and the server certificate inside the server container, in the directory `/root/ssl-build/susemanager/`, as `server.key` and `server.crt`.
   The name of the last directory depends on the value you passed to `--set-hostname`.
+  It is the host part of that name, for example `susemanager` for `susemanager.example.com`.
 
 . Generate a server certificate for each proxy in the same way, using the hostname and cnames of each proxy.
   Sign all certificates with the same CA.
 
-. Copy the files out of the container, and import them as described in xref:administration:ssl-certs-imported.adoc[].
+. Copy the CA certificate and the new server certificate and key out of the container:
++
+[source,shell]
+----
+mgrctl cp server:/root/ssl-build/RHN-ORG-TRUSTED-SSL-CERT .
+mgrctl cp server:/root/ssl-build/susemanager/server.crt .
+mgrctl cp server:/root/ssl-build/susemanager/server.key .
+----
+
+. Install them as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-server-only[].
+  Pass `RHN-ORG-TRUSTED-SSL-CERT` as the root CA, and `server.crt` and `server.key` as the server certificate and key.
 _____
 
-The generated certificate is signed by your existing CA, so clients do not need a new root CA.
-You can skip the steps that deploy the root CA to the clients.

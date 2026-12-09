@@ -58,6 +58,8 @@ For more information, see xref:administration:ssl-certs-requirements.adoc#ssl-ce
 
 Private keys::
 Supported key types are `RSA` and `EC` (Elliptic Curve).
+Keys must not be protected by a passphrase.
+{productname} rejects encrypted keys during installation and rotation.
 
 Server certificate::
 The hostname in the certificate must match the fully qualified hostname of the machine you deploy it on.
@@ -94,7 +96,7 @@ Replace the file names with your own.
 [[ssl-certs-verify-ca-basic-constraints]]
 === Verify CA basic constraints
 
-Verify every root and intermediate CA certificate.
+Before importing certificates or upgrading an existing installation, verify every root and intermediate CA certificate.
 For each CA certificate, run:
 
 [source,shell]
@@ -126,15 +128,22 @@ openssl x509 -in server.pem -noout -ext subjectAltName
 === Verify the certificate chain
 
 Verify that the server certificate chains up to the root CA through your intermediate CAs.
-If you have no intermediate CAs, omit the `-untrusted` option:
+First, put all intermediate CA certificates into one file:
 
 [source,shell]
 ----
-openssl verify -CAfile root-ca.pem -untrusted intermediate-ca1.pem server.pem
+cat intermediate-ca1.pem intermediate-ca2.pem > intermediates.pem
+openssl verify -CAfile root-ca.pem -untrusted intermediates.pem server.pem
 ----
 
 The command prints `server.pem: OK` when the chain is complete.
-If your server certificate file already contains the intermediate CAs, pass that file as the last argument instead.
+If you have no intermediate CAs, omit the `-untrusted` option.
+If your server certificate file already contains the intermediate CAs, pass it twice:
+
+[source,shell]
+----
+openssl verify -CAfile root-ca.pem -untrusted combined-server.pem combined-server.pem
+----
 
 === Verify that the key matches the certificate
 

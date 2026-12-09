@@ -36,7 +36,7 @@ On {kube}, the root CAs are read from the `uyuni-ca` and `db-ca` config maps, wh
 The `mgradm ssl` commands manage these secrets on Podman; on {kube}, you update the config maps and secrets manually as described below.
 
 [[ssl-certs-ca-migration-add]]
-== Add the New CA to the Trust Bundle
+== Add the new CA to the trust bundle
 
 On Podman, add the new CA with `mgradm ssl addca`.
 The command generates a new self-signed root CA, or imports a third-party one, appends it to the `uyuni-ca` and `uyuni-db-ca` secrets without changing the served certificate, restarts the services, and prints the SHA-256 fingerprint of the new CA.
@@ -94,7 +94,7 @@ systemctl restart uyuni-proxy-pod
 Also make sure the new CA is deployed to any other machine that is not a reachable Salt minion but still accesses the server, such as proxies running on {kube} or unmanaged systems.
 
 [[ssl-certs-ca-migration-verify-trust]]
-== Confirm the Clients Trust the New CA
+== Confirm the clients trust the new CA
 
 Before switching, confirm that the clients trust the new CA.
 On Podman, run `mgradm ssl rotate --check-only` to query the Salt minions and report which ones already trust the new CA and which do not, without performing the rotation:
@@ -105,7 +105,8 @@ mgradm ssl rotate --check-only
 ----
 
 This check is best-effort: it only covers Salt minions that respond at the time of the check.
-Offline minions and non-minion systems such as proxies running on {kube} or unmanaged machines are not covered and must be verified manually.
+Offline minions are reported as unreachable.
+Non-minion systems such as proxies running on {kube} or unmanaged machines are not covered at all and must be verified manually.
 
 To verify one of those manually, compare fingerprints.
 The `mgradm ssl addca` command already reported the SHA-256 fingerprint of the new CA.
@@ -131,7 +132,7 @@ while openssl x509 -noout -fingerprint -sha256; do :; done < /etc/pki/trust/anch
 
 
 [[ssl-certs-ca-migration-switch]]
-== Switch to the New CA
+== Switch to the new CA
 
 [IMPORTANT]
 ====
@@ -141,7 +142,9 @@ Only continue after all clients and proxies trust the new CA.
 On Podman, switch to the new CA with `mgradm ssl rotate`.
 The command promotes the CA staged by `mgradm ssl addca`, issues a new server certificate signed by it, replaces the server and database certificates, keys, and CA secrets, and restarts the services.
 Before switching, it checks over Salt that the clients trust the new CA and refuses to continue if some do not, unless you pass `--force`.
-Like `mgradm ssl rotate --check-only`, this check only covers Salt minions that respond, so an offline minion that does not report does not block the rotation; verify such minions manually beforehand.
+Like `mgradm ssl rotate --check-only`, this check only covers Salt minions that respond.
+Minions that are reported as unreachable, for example offline ones, also block the rotation unless you pass `--force`; verify such minions manually beforehand.
+A minion that is up but does not answer in time is not reported, so it does not block the rotation either.
 
 For a self-signed CA, run the following command.
 Use the fully qualified domain name of your {productname} server, or allow it to be detected automatically, and repeat `--ssl-cname` for additional aliases:
@@ -156,7 +159,7 @@ The database reuses the server values unless you pass the matching `--ssl-db-*` 
 
 [source,shell]
 ----
-mgradm ssl rotate --ssl-ca-root /root/new-ca.pem
+mgradm ssl rotate --ssl-ca-root /root/new-ca.pem \
   --ssl-ca-intermediate /root/intermediate-ca.pem \
   --ssl-server-cert /root/server.crt \
   --ssl-server-key /root/server.key
@@ -169,7 +172,7 @@ On {kube}, replace the `uyuni-cert` and `db-cert` secrets with the new server ce
 ====
 
 [[ssl-certs-ca-migration-emergency]]
-=== Rotate a Compromised CA Immediately
+=== Rotate a compromised CA immediately
 
 If the current CA is compromised, you cannot wait for the overlap period in which both the old and new CA are trusted.
 Pass `--emergency` to `mgradm ssl rotate` to generate a new CA together with a matching server certificate and drop the old CA in a single step, without the two-phase overlap:
@@ -185,16 +188,14 @@ An emergency rotation drops the old CA immediately, so any client or proxy that 
 After an emergency rotation, distribute the new CA to all clients and proxies as described in xref:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-add[], and update the proxies as described below.
 ====
 
+To install user-provided certificates under a CA that clients already trust, pass `--emergency` together with `--ssl-ca-root`, `--ssl-server-cert`, and `--ssl-server-key`.
+In this case nothing is generated, and the services restart with the files you pass.
+For more information, see xref:administration:ssl-certs-imported.adoc#ssl-certs-import-server-only[].
+
 [[ssl-certs-ca-migration-update-proxies]]
-== Update Proxies
+== Update proxies
 
 In xref:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-add[], you already made each proxy trust the new CA by updating its `uyuni-ca` Podman secret.
 Now that the server uses a certificate signed by the new CA, every proxy also needs its own certificate signed by it.
-For each proxy, regenerate the proxy configuration and redeploy the proxy:
-
-ifeval::[{mlm-content} == true]
-xref:installation-and-upgrade:container-deployment/mlm/proxy-deployment-mlm.adoc[Proxy Deployment].
-endif::[]
-ifeval::[{uyuni-content} == true]
-xref:installation-and-upgrade:container-deployment/uyuni/proxy-deployment-uyuni.adoc#proxy-setup-containers-generate-config[Proxy Deployment].
-endif::[]
+For each proxy, regenerate the proxy configuration and redeploy the proxy.
+Generating the proxy configuration in the {webui} is not supported for replacing certificates, so use `spacecmd` as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].

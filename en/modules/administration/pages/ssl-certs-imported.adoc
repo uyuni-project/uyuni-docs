@@ -14,20 +14,76 @@ There are two cases:
 
 * Replace only the server and database certificates, and keep the current root CA.
   Clients already trust the CA, so they need no change.
+  See <<ssl-certs-import-server-only>>.
 * Replace the root CA as well.
   This needs more time and planning.
   All clients and proxies must trust the new root CA before the server switches to it, otherwise they can no longer connect.
+  See <<ssl-certs-import-replace>>.
+
+If {productname} generated your current CA and you want to replace it with another generated CA, do not use this page.
+Follow xref:administration:ssl-certs-ca-migration.adoc[] instead.
+
+Before you begin, make sure you have all the files that you need, and that they meet the requirements.
+For the list of files and the checks to run, see xref:administration:ssl-certs-requirements.adoc[].
+Private keys must not be protected by a passphrase.
+
+The procedures below assume you have the files `root-ca.pem`, `intermediate-ca1.pem`, `intermediate-ca2.pem`, `server.pem`, and `server.key`.
+The file names depend on the number of intermediate CAs in the certificate chain of your server certificate.
+
+
+
+[[ssl-certs-import-server-only]]
+== Replace only the server certificate
+
+Use this procedure when the server certificate expired or must be reissued, and the root CA stays the same.
+It also applies to a server certificate that you generated with `rhn-ssl-tool`, as described in xref:administration:ssl-certs-selfsigned.adoc#ssl-certs-selfsigned-server[].
+
+The `mgradm ssl rotate` command normally refuses to run unless a new CA was added first with `mgradm ssl addca`.
+With a user-provided certificate, the `--emergency` option skips that check and the client trust check.
+It does not generate a CA.
+It installs the files you pass, and restarts the services.
+
+.Procedure: Replacing only the server certificate
+[role=procedure]
+_____
+. Verify all files as described in xref:administration:ssl-certs-requirements.adoc#ssl-certs-verify[].
+
+. Combine the server certificate and the intermediate CA certificates.
+  The server certificate must be first, followed by the intermediate CAs in order.
+  Do not add the root CA, because it is passed separately.
+  If there is no intermediate CA, use `server.pem` instead of the combined file in the next step.
++
+[source,shell]
+----
+cat server.pem intermediate-ca1.pem intermediate-ca2.pem > combined-server.pem
+----
+
+. On the {productname} container host, install the new certificate.
+  Pass the root CA that the clients already trust:
++
+[source,shell]
+----
+mgradm ssl rotate --emergency \
+   --ssl-ca-root root-ca.pem \
+   --ssl-server-cert combined-server.pem \
+   --ssl-server-key server.key
+----
++
+If the database uses a different certificate, also pass the `--ssl-db-*` options.
+For more information, see <<ssl-certs-import-options>>.
+
+. Update the proxies, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].
+  The root CA did not change, so proxies already trust the server.
+  They still need a certificate of their own signed by the same CA.
+_____
 
 
 
 [[ssl-certs-import-replace]]
-== Replace certificates
+== Replace the root CA and the server certificate
 
-Before you begin, make sure you have all the files that you need, and that they meet the requirements.
-For the list of files and the checks to run, see xref:administration:ssl-certs-requirements.adoc[].
-
-The procedure below assumes you have the files `root-ca.pem`, `intermediate-ca1.pem`, `intermediate-ca2.pem`, `server.pem`, and `server.key`.
-The file names depend on the number of intermediate CAs in the certificate chain of your server certificate.
+This procedure is for user-provided certificates.
+It has two phases: first all clients and proxies learn the new root CA, and only then the server switches to certificates signed by it.
 
 .Procedure: Replacing the root CA and the server certificate
 [role=procedure]
@@ -41,12 +97,14 @@ _____
 mgradm ssl addca --ssl-ca-root root-ca.pem
 ----
 +
-Skip this step if you already added the new CA with `mgradm ssl addca` while generating it, as described in xref:administration:ssl-certs-selfsigned.adoc#ssl-certs-selfsigned-create-replace[].
-Skip it also if you only replace the server certificate and keep the current root CA.
 The command takes the root CA only.
 You pass the intermediate CAs in a later step.
 
 . Deploy the new root CA to all clients, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-deploy-root-ca[].
+
+. Make each proxy trust the new CA.
+  Replace the `uyuni-ca` Podman secret on every proxy host with the CA bundle published by the server, as described in xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-add[].
+  Until you do this, a proxy cannot connect to the server after the switch.
 
 . Verify that the clients trust the new CA:
 +
@@ -55,8 +113,10 @@ You pass the intermediate CAs in a later step.
 mgradm ssl rotate --check-only
 ----
 +
-This check only covers Salt clients that respond.
-Verify offline clients, proxies, and any other machine that accesses the server, such as browsers and API consumers, manually.
+The check covers Salt clients that respond.
+It lists clients that are unreachable, for example offline minions.
+Unreachable clients block the rotation, unless you pass `--force` after verifying them manually.
+Proxies, browsers, API consumers, and any other machine that accesses the server are not checked, so verify them manually.
 For more information, see xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-verify-trust[].
 
 . Combine the server certificate and the intermediate CA certificates.
@@ -79,15 +139,13 @@ mgradm ssl rotate \
    --ssl-server-key server.key
 ----
 
-. Update the proxies, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].
+. Regenerate the proxy configuration so that each proxy gets a certificate signed by the new CA, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].
 _____
 
-// TODO bsc#1288593: mgradm ssl rotate (planned mode) fails with "no newly added CA found in the CA
-// bundle; run 'mgradm ssl addca' first" when the CA bundle holds a single CA. The "server certificate
-// only, keep the CA" case therefore has no documented mgradm command. Ask engineering which command
-// to document, then add a procedure here.
 
-=== Options of mgradm ssl rotate
+
+[[ssl-certs-import-options]]
+== Options of mgradm ssl rotate
 
 The options you need depend on the kind of certificates:
 
@@ -97,8 +155,11 @@ The options you need depend on the kind of certificates:
 | Options
 
 | Generated (self-signed) CA
-| `--ssl-password` is required, to unlock the CA key.
-  Use `--ssl-cname` for additional hostnames, and `--ssl-country`, `--ssl-state`, `--ssl-city`, `--ssl-org`, and `--ssl-ou` to set the certificate subject.
+| `--ssl-password` unlocks the CA key.
+  The command prompts for it if you omit the option.
+  Use `--ssl-cname` for additional hostnames.
+  Set the certificate subject with `--ssl-country`, `--ssl-state`, `--ssl-city`, `--ssl-org`, and `--ssl-ou`.
+  If you omit them, the new certificate gets the default subject values, not the subject of your previous certificate.
 
 | User-provided CA
 | `--ssl-ca-root`, `--ssl-server-cert`, and `--ssl-server-key` are all required.
@@ -108,12 +169,15 @@ The options you need depend on the kind of certificates:
 | By default, the database uses the same CA and certificate as the server.
   Pass `--ssl-db-ca-root`, `--ssl-db-ca-intermediate`, `--ssl-db-cert`, and `--ssl-db-key` only if it differs.
 
-| Compromised CA
+| Compromised CA, or server certificate only
 | Use `--emergency`.
+  With a generated CA, it generates a new CA and server certificate and drops the old CA immediately.
+  With user-provided files, it generates nothing and installs the files you pass.
+  Neither case checks that the clients trust the result.
   For more information, see xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-emergency[].
 |===
 
-The command refuses to continue when some clients do not trust the new CA.
+Without `--emergency`, the command refuses to continue when some clients do not trust the new CA, or when they are unreachable.
 Use `--force` only after you verified the clients manually.
 
 
