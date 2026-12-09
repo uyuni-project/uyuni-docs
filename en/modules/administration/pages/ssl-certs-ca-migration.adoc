@@ -1,11 +1,11 @@
 [[ssl-certs-ca-migration]]
 = Migrate SSL Certificate Authorities
 :description: Migrate SSL Certificate Authorities to replace the root certificate authority on a server and ensure all clients and proxies trust the new certificate
-:revdate: 2026-06-24
+:revdate: 2026-12-09
 :page-revdate: {revdate}
 
 Use this procedure to replace the root certificate authority (CA) of a {productname} server, for example to replace an older self-signed CA that does not mark the `X509v3 Basic Constraints` extension as `critical`.
-For more information, see xref:administration:ssl-certs-imported.adoc#ssl-certs-verify-ca-basic-constraints[].
+For more information, see xref:administration:ssl-certs-requirements.adoc#ssl-certs-verify-ca-basic-constraints[].
 
 ifeval::[{uyuni-content} == true]
 [NOTE]
@@ -53,13 +53,13 @@ mgradm ssl addca --ssl-password CA_PASSWORD \
 ----
 
 If `--ssl-password` is omitted, the command prompts for it.
-To use a third-party root CA instead, pass its certificate and any intermediate certificates in place of the generation options.
-Repeat `--ssl-ca-intermediate` for each intermediate CA:
+To use a third-party root CA instead, pass its certificate in place of the generation options.
+The command takes only the root CA.
+You pass the intermediate CAs later, to `mgradm ssl rotate`:
 
 [source,shell]
 ----
-mgradm ssl addca --ssl-ca-root /root/new-ca.pem \
-  --ssl-ca-intermediate /root/intermediate-ca.pem
+mgradm ssl addca --ssl-ca-root /root/new-ca.pem
 ----
 
 On {kube}, append the new root CA certificate to the `uyuni-ca` and `db-ca` config maps manually:
@@ -156,7 +156,7 @@ The database reuses the server values unless you pass the matching `--ssl-db-*` 
 
 [source,shell]
 ----
-mgradm ssl rotate --ssl-ca-root /root/new-ca.pem \
+mgradm ssl rotate --ssl-ca-root /root/new-ca.pem
   --ssl-ca-intermediate /root/intermediate-ca.pem \
   --ssl-server-cert /root/server.crt \
   --ssl-server-key /root/server.key
