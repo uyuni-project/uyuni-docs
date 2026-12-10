@@ -1,3 +1,4 @@
+- Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented custom CA certificates on Kubernetes with the trust-anchors ConfigMap and the migration from the ca-certs PVC
