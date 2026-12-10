@@ -166,6 +166,7 @@ task obs:uyuni              # OBS source packages for Uyuni
 # Validation
 task validate:mlm           # Antora xref validation — MLM
 task validate:uyuni         # Antora xref validation — Uyuni
+task test:xref-titles       # Unit tests for the xref titles Antora extension
 
 # Cleanup
 task clean                  # Remove build/, translations/, .cache/
@@ -224,41 +225,6 @@ Available languages: `en` `ja` `zh_CN` `ko`
 Output is written to `build/{lang}/pdf/`.
 
 ---
-
-### Xref titles in HTML
-
-An interdocument xref with a fragment and no label renders as a breadcrumb of
-real titles. It names only as much of the target as the reader does not already
-have:
-
-| Link goes to | Link text |
-|---|---|
-| The same page | `section` |
-| Another page of the same guide | `page › section` |
-| Another guide | `guide › page › section` |
-
-For example `xref:administration:ssl-certs.adoc#ssl-certs-podman-secrets[]`
-renders as `Administration Guide › SSL Certificates › Podman secrets` from the
-Reference Guide, and as `SSL Certificates › Podman secrets` from another
-Administration Guide page. A guide is a module of one component and version.
-The guide title comes from the `= [.title]#{productname} {productnumber}#: …`
-line of the module nav file, the page title from the page itself, and the
-section title from the rendered page. Nothing is derived from an identifier.
-
-The extension that does this, `lib/antora/xref-titles.js`, also writes
-`build/<lang>/xref-titles.json`: guide, page and section titles keyed as the
-Asciidoctor-PDF xref converter sees them. PDF output does not use it yet.
-
-A fragment whose anchor does not exist keeps its raw reference as link text and
-is reported in one warning per build, so a dead link stays visible. Known dead
-anchors are listed in `scripts/xref_titles_allowlist.txt`; `tests.yml` fails the
-build when a new one appears.
-
-Run the unit tests with:
-
-```bash
-task test:xref-titles
-```
 
 ## Troubleshooting
 
