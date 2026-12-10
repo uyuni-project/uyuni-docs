@@ -227,14 +227,23 @@ Output is written to `build/{lang}/pdf/`.
 
 ### Xref titles in HTML
 
-An interdocument xref with a fragment and no label renders as
-`guide › page › section` in HTML, for example
-`Administration Guide › SSL Certificates › Podman secrets` for
-`xref:administration:ssl-certs.adoc#ssl-certs-podman-secrets[]`. All three
-segments are real titles: the guide title comes from the
-`= [.title]#{productname} {productnumber}#: …` line of the module nav file, the
-page title from the page itself, and the section title from the rendered page.
-Nothing is derived from an identifier.
+An interdocument xref with a fragment and no label renders as a breadcrumb of
+real titles. It names only as much of the target as the reader does not already
+have:
+
+| Link goes to | Link text |
+|---|---|
+| The same page | `section` |
+| Another page of the same guide | `page › section` |
+| Another guide | `guide › page › section` |
+
+For example `xref:administration:ssl-certs.adoc#ssl-certs-podman-secrets[]`
+renders as `Administration Guide › SSL Certificates › Podman secrets` from the
+Reference Guide, and as `SSL Certificates › Podman secrets` from another
+Administration Guide page. A guide is a module of one component and version.
+The guide title comes from the `= [.title]#{productname} {productnumber}#: …`
+line of the module nav file, the page title from the page itself, and the
+section title from the rendered page. Nothing is derived from an identifier.
 
 The extension that does this, `lib/antora/xref-titles.js`, also writes
 `build/<lang>/xref-titles.json`: guide, page and section titles keyed as the

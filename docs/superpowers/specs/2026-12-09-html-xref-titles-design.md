@@ -61,7 +61,9 @@ that will eventually let the PDF side use real titles too.
 Goals:
 
 1. An empty-label interdocument xref with a fragment renders as
-   `guide › page › section`, all three segments taken from real titles.
+   `guide › page › section`, all three segments taken from real titles, and
+   drops the leading segments the reader already has: the guide when the link
+   stays in its module, the page when it stays on its page.
 2. Localized builds get localized titles with no additional work.
 3. No title is ever synthesised from an identifier.
 4. A target whose title cannot be found keeps today's raw text, so a broken
@@ -114,8 +116,10 @@ text.
 
 | target state | rendered text |
 | --- | --- |
-| fragment resolved, module has a guide title | `guide › page › section` |
-| fragment resolved, module has no guide title | `page › section` |
+| fragment resolved, link leaves its module, module has a guide title | `guide › page › section` |
+| fragment resolved, link leaves its module, module has no guide title | `page › section` |
+| fragment resolved, link stays in its module, another page | `page › section` |
+| fragment resolved, link stays on its own page | `section` |
 | fragment resolved, page title missing | leave untouched (warn) |
 | fragment not found | leave untouched (warn) |
 | target page not found | already `class="xref unresolved"` — never touched |
