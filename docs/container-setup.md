@@ -7,17 +7,17 @@ This guide lets you build the documentation using a container image.
 
 ## 1. Install Podman or Docker
 
-**openSUSE Leap 15.6 / SLES 15:**
+### openSUSE Leap 16.0+ / SLES 16+
 ```bash
 sudo zypper install podman
 ```
 
-**openSUSE Tumbleweed:**
+### openSUSE Tumbleweed
 ```bash
 sudo zypper install podman
 ```
 
-**Ubuntu 24.04 LTS:**
+### Ubuntu 24.04+:
 ```bash
 sudo apt-get install -y podman
 ```
@@ -52,21 +52,46 @@ cd uyuni-docs
 
 Task is the only tool you need on the host — it drives the container for you.
 
+### openSUSE Leap 16.0+ / SLES 16+
+```bash
+sudo zypper ar 'https://download.opensuse.org/repositories/devel:/languages:/go/$releasever' devel_languages_go
+sudo zypper in task
+```
+
+Verify:
+```bash
+task --version
+```
+
+### openSUSE Tumbleweed
+```bash
+sudo zypper ar 'https://download.opensuse.org/repositories/devel:/languages:/go/openSUSE_Factory' devel_languages_go
+sudo zypper in task
+```
+
+Verify:
+```bash
+task --version
+```
+
+### Other distributions
+
+Either see https://taskfile.dev/docs/installation to see if there's anything specific for your distribution, and follow those instructions.
+
+Or otherwise do a manual installation:
+
 ```bash
 sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin
 ```
 
-The installer places the `task` binary in `~/.local/bin`. Make sure that directory is on your `$PATH`:
+The manual installation places the `task` binary in `~/.local/bin`. Make sure that directory is on your `$PATH`:
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-> **openSUSE Leap 15.6 / Leap 16:** Do not install Task via `zypper` — the packaged version is too old (2.x).
-> Always use the install script above.
-
-Verify:
+After you have `task` installed, verify you can call it:
 ```bash
 task --version
 ```
