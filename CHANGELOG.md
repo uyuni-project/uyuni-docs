@@ -1,3 +1,4 @@
+- Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented how to resolve outdated channel tokens on clients that were offline during a token refresh (bsc#1254483)
 - Removed old proxy SSH setup documentation
