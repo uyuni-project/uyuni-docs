@@ -1,3 +1,4 @@
+- Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented how to resolve outdated channel tokens on clients that were offline during a token refresh (bsc#1254483)
