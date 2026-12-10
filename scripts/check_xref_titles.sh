@@ -8,7 +8,7 @@
 # Usage: check_xref_titles.sh [site-directory]
 set -u
 
-dir="${1:-build/en/docs}"
+dir="${1:-build/en}"
 here="$(cd "$(dirname "$0")" && pwd)"
 allowlist="${here}/xref_titles_allowlist.txt"
 
