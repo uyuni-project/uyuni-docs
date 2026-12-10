@@ -1,3 +1,4 @@
+- Removed the obsolete time zone setting from the example (bsc#1292542)
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
 - Limited openSUSE Leap Micro references to Uyuni content
