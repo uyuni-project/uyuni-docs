@@ -1,9 +1,9 @@
 [[rbac]]
 = ロールベースのアクセス制御(RBAC)
 :description: SUSE Multi-Linux Managerを使用して、ロールと権限を定義することで、ロールベースのアクセス制御（RBAC）を効果的に実装し、セキュリティを強化し、管理を簡素化します。
-:revdate: 2026-05-13
+:revdate: 2026-10-13
 :page-revdate: {revdate}
-:page-author: SUSE製品およびソリューションドキュメンテーションチーム
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -18,13 +18,28 @@ RBACのコア原則は次のとおりです。
 * *監査可能性:*ユーザーのアクションと権限を明確に追跡できるようにします。
 
 
+[[rbac-architectural-scope]]
+== アーキテクチャの範囲
+
+{productname}において、RBACは{webui}および{productname} API（XML-RPCおよびJSON-RPC）の層のみを制御します。
+RBACエンジンは、これらのインターフェースへのアクセスを制御します。
+
+RBACは、外部ユーザーに対するSalt API（`salt-api`または`eauth`）のネイティブ認証を制御しません。
+Salt APIは内部サービスです。
+システムは、{productname}サーバーの内部ループバックインターフェースからのみ、Salt APIポート（ポート`9080`）へのアクセスを許可します。
+サーバー上のTomcatサービスとTaskomaticサービスのみがSalt APIを使用できます。
+外部ユーザーはSalt APIに直接ログインできません。
+その代わりに、{productname}がユーザーを認証し、RBAC権限を確認してから、ユーザーに代わってSaltコマンドを実行します。
+ネイティブのSalt認証およびコマンドラインアクセス制御の詳細については、xref:specialized-guides:salt/salt-access-control.adoc[]を参照してください。
+
+
 [[rbac-key-concepts]]
 == RBACの主要概念
 
 
 効果的なRBAC管理には、以下のコア概念を理解することが重要です。
 
-* *役割:*{productname}内の特定の機能セットを定義する権限のコレクション。ロールはユーザに割り当てられ、ユーザに集約された許可を付与します。
+* *役割:*{productname}内の特定の機能セットを定義する権限のコレクション。
 
 +
 
@@ -86,6 +101,30 @@ RBACのコア原則は次のとおりです。
 | `cm.store.list`     | 変更        | イメージストアを削除します。
 |===
 
+[[namespace-salt-example]]
+.例:Saltのネームスペースとアクセスモード
+[cols="1,1,3", options="header"]
+|===
+| ネームスペース | アクセスモード | 説明
+| `salt.remote_commands` | 変更 | {webui}（menu:Salt[リモートコマンド]）を介してシステム上でリモートコマンドを実行します
+| `salt.keys` | 表示 | Saltクライアントキーを表示します（menu:Salt[キー]）
+| `salt.keys` | 変更 | Saltクライアントキーを承認、拒否、または削除します
+| `salt.formulas` | 表示 | フォーミュラカタログとフォーミュラ設定データを表示します（menu:Salt[フォーミュラカタログ]）
+| `api.ansible.fetch_playbook_contents` | 変更 | 同期Salt呼び出しを使用して、コントロールノードからプレイブックコンテンツを取得します
+| `api.configchannel.sync_salt_files_on_disk` | 変更 | ディスク上のすべてのファイルをデータベースの現在の状態に同期します
+| `api.proxy.bootstrap_proxy` | 変更 | 指定されたSaltクライアントにプロキシコンテナをデプロイします
+| `api.saltkey.accept` | 変更 | API経由でSaltクライアントキーを承認します
+| `api.saltkey.accepted_list` | 表示 | API経由で承認済みのSaltキーを一覧表示します
+| `api.saltkey.delete` | 変更 | API経由でSaltクライアントキーを削除します
+| `api.saltkey.denied_list` | 表示 | API経由で拒否されたSaltキーを一覧表示します
+| `api.saltkey.pending_list` | 表示 | API経由で保留中のSaltキーを一覧表示します
+| `api.saltkey.reject` | 変更 | API経由でSaltクライアントキーを拒否します
+| `api.saltkey.rejected_list` | 表示 | API経由で拒否済みのSaltキーを一覧表示します
+| `api.system.bootstrap` | 変更 | SaltまたはSalt SSHで管理するためにクライアントシステムを起動します
+| `api.system.bootstrap_with_private_ssh_key` | 変更 | プライベートSSHキーを使用して、SaltまたはSalt SSHで管理するためにシステムを起動します
+| `api.system.get_minion_id_map` | 表示 | Salt minion識別子とシステム識別子間のマッピングを取得します
+|===
+
 ネームスペースとその説明の包括的なリストは、`access.listNamespaces` API メソッドを呼び出すことで取得できます。
 リクエストおよびレスポンス形式を含む詳細情報については、{productname} APIドキュメントを参照してください。
 
@@ -94,7 +133,17 @@ RBACのコア原則は次のとおりです。
 == RBACの管理
 
 RBACロールと権限の管理は、APIまたは{webui}を通じて可能です。
-Web UIを介してユーザーにロールを割り当てるには、xref:administration:users.adoc[]を参照してください。
+
+=== {webui}を介したRBACの管理
+
+{webui}では、menu:Admin[アクセス制御]に移動することで、カスタムRBACロールの管理や権限の割り当てを行うことができます。そこからbtn:[Create Access Group]をクリックして、新しいロールを定義し、その権限を構成できます。
+カスタムロールの作成に関する手順については、xref:administration:users.adoc#creating-additional-roles[]を参照してください。
+{webui}におけるアクセスグループおよび権限フィルターの設定に関する詳細については、xref:reference:admin/access-control.adoc[]を参照してください。
+
+[NOTE]
+====
+定義済みのロールは、{webui}を介して表示または管理することはできません。組織内で作成されたカスタムロールのみが、menu:Admin[アクセス制御]セクションに表示されます。
+====
 
 
 === APIを介したRBACの管理

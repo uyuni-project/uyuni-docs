@@ -1,0 +1,126 @@
+[[troubleshooting-libvirt-events]]
+= 문제 해결 다운 및 DNS 설정으로 표시된 Salt 클라이언트
+:description: 마이그레이션 후 미니언 로그에 나타나는 libvirt_events 오류 메시지를 해결하려면 더 이상 사용되지 않는 libvirt-events.conf 구성 파일을 제거하십시오.
+:revdate: 2026-10-06
+:page-revdate: {revdate}
+
+////
+PUT THIS COMMENT AT THE TOP OF TROUBLESHOOTING SECTIONS
+
+Troubleshooting format:
+
+One sentence each:
+Cause: What created the problem?
+Consequence: What does the user see when this happens?
+Fix: What can the user do to fix this problem?
+Result: What happens after the user has completed the fix?
+
+If more detailed instructions are required, put them in a "Resolving" procedure:
+.Procedure: Resolving Widget Wobbles
+[role=procedure]
+_____
+. First step
+. Another step
+. Last step
+_____
+////
+
+{productname}의 이전 버전(예: {susemgr}{nbsp}4.3)에서는 `Virtualization Host` 시스템 유형으로 클라이언트를 온보딩할 때 이벤트 리스너 구성 파일(`/etc/venv-salt-minion/minion.d/libvirt-events.conf` 또는 `/etc/salt/minion.d/libvirt-events.conf`)이 배포되었습니다.
+이 구성은 Salt `libvirt_events` 엔진이 호스트의 가상화 이벤트를 모니터링할 수 있도록 했습니다.
+이후 {productname} 버전에서는 이 엔진이 더 이상 사용되거나 지원되지 않습니다.
+그러나 이전 버전에서 {productname}의 마이그레이션이나 업그레이드를 수행할 때 이 구성 파일이 이전에 온보딩된 미니언에 남아 있을 수 있습니다.
+
+미니언이 시작되면 `libvirt_events` 엔진이 로컬 libvirt 소켓에 연결을 시도합니다.
+미니언 로그 파일(Salt Bundle의 경우 `/var/log/venv-salt-minion.log`, 클래식 Salt 미니언의 경우 `/var/log/salt/minion`)에는 다음과 같은 오류 메시지가 반복적으로 기록됩니다:
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Operation not supported: Cannot use direct socket mode if no URI is set. For more information see https://libvirt.org/kbase/failed_connection_after_install.html
+libvirt.libvirtError: Operation not supported: Cannot use direct socket mode if no URI is set.
+----
+
+또는:
+
+[source,log]
+----
+[salt.loaded.int.engines.libvirt_events:300 ][ERROR   ] Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+libvirt.libvirtError: Failed to connect socket to '/var/run/libvirt/virtnetworkd-sock-ro': No such file or directory
+----
+
+이 문제를 해결하려면 영향을 받는 미니언에서 더 이상 사용되지 않는 `libvirt-events.conf` 구성 파일을 삭제하고 미니언 서비스를 다시 시작하십시오.
+
+.절차 클라이언트에서 더 이상 사용되지 않는 libvirt-events 구성 제거
+[role=procedure]
+_____
+. 영향을 받는 클라이언트에서 `libvirt-events.conf` 파일을 제거하십시오:
++
+* Salt Bundle (`venv-salt-minion`)의 경우:
++
+[source,shell]
+----
+rm /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* Salt 미니언 클라이언트의 경우:
++
+[source,shell]
+----
+rm /etc/salt/minion.d/libvirt-events.conf
+----
+
+. 서비스를 다시 시작합니다.
++
+* Salt Bundle (`venv-salt-minion`)의 경우:
++
+[source,shell]
+----
+systemctl restart venv-salt-minion
+----
++
+* Salt 미니언 클라이언트의 경우:
++
+[source,shell]
+----
+systemctl restart salt-minion
+----
+_____
+
+또는 {productname} 서버에서 Salt 명령을 실행하여 여러 클라이언트의 구성 파일을 제거하고 미니언 서비스를 다시 시작할 수 있습니다:
+
+.절차 Salt를 사용하여 더 이상 사용되지 않는 libvirt-events 구성 제거
+[role=procedure]
+_____
+. `file.remove` 실행 모듈을 사용하여 파일을 제거하십시오:
++
+* Salt Bundle (`venv-salt-minion`)의 경우:
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/venv-salt-minion/minion.d/libvirt-events.conf
+----
++
+* Salt 미니언 클라이언트의 경우:
++
+[source,shell]
+----
+salt '<target>' file.remove /etc/salt/minion.d/libvirt-events.conf
+----
+
+. 서비스를 다시 시작합니다.
++
+* Salt Bundle (`venv-salt-minion`)의 경우:
++
+[source,shell]
+----
+salt '<target>' service.restart venv-salt-minion
+----
++
+* Salt 미니언 클라이언트의 경우:
++
+[source,shell]
+----
+salt '<target>' service.restart salt-minion
+----
+_____
+
+구성 파일을 제거하고 미니언 서비스를 다시 시작하면 미니언이 더 이상 `libvirt_events` 엔진을 로드하지 않으며 미니언 로그에 오류 메시지가 나타나지 않습니다.

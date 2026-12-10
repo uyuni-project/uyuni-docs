@@ -1,9 +1,9 @@
 [[contact-methods-saltbundle]]
 = Salt Bundle
 :description: Salt Bundleをデプロイして設定する方法を学びます。Salt Bundleは、Python 3とその必須モジュールを含み、Salt Minionのインストールを簡素化する単一のバイナリパッケージです。
-:revdate: 2025-07-14
+:revdate: 2026-10-06
 :page-revdate: {revdate}
-:page-author: SUSE製品およびソリューションドキュメンテーションチーム
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -57,7 +57,8 @@ Salt Bundleを使用することで、クライアントがPythonインタープ
 トラブルを避けるために、2段階で`venv-salt-minion`に切り替えることをお勧めします。
 
 .プロシージャ:`util.mgr_switch_to_venv_minion`状態を使用して`venv-salt-minion`に切り替える
-
+[role=procedure]
+_____
 . 最初にピラーを指定せずに`util.mgr_switch_to_venv_minion`を適用します。
   これにより、設定ファイルなどをコピーして`venv-salt-minion`に切り替わります。
   元の`salt-minion`の設定やパッケージはクリーンアップされません。
@@ -65,12 +66,14 @@ Salt Bundleを使用することで、クライアントがPythonインタープ
 ----
 salt <minion_id> state.apply util.mgr_switch_to_venv_minion
 ----
+
 . `util.mgr_switch_to_venv_minion`を`mgr_purge_non_venv_salt`に設定して`True`を適用し`salt-minion`を削除し、`mgr_purge_non_venv_salt_files`を`True`に設定して`salt-minion`に関連するすべてのファイルを削除します。
 この2番目の手順は、最初の手順が処理されたことを確認し、古い設定ファイルと現在は廃止された`salt-minion`パッケージを削除します。
 +
 ----
 salt <minion_id> state.apply util.mgr_switch_to_venv_minion pillar='{"mgr_purge_non_venv_salt_files": True, "mgr_purge_non_venv_salt": True}'
 ----
+_____
 
 
 === 追加の懸念事項
@@ -136,4 +139,25 @@ Environment=VENV_PIP_TARGET=/new/path/local/venv-salt-minion/pip
 ====
 `pip`を通じてインストールされたPythonパッケージは、Salt Bundleの更新時に変更されません。
 そのようなパッケージが更新後も利用可能で機能することを保証するために、Salt Bundleの更新後に適用される{salt}ステートでインストールすることをお勧めします。
+====
+
+
+[[contact-methods-saltbundle-virt]]
+== Salt Bundle内でのSaltの「virt」モジュールの利用可能性
+
+Salt `virt`モジュールは、SUSEベースのオペレーティングシステム（{sles}、{slemicro}、{opensuse} Leap、および{opensuse} Tumbleweed）上のSalt Bundle（`venv-salt-minion`）内で利用可能です。このモジュールにはシステム`libvirt`ライブラリの依存関係が必要ですが、これらはSalt Bundleに含まれていません。
+
+その他のオペレーティングシステム（{rhel}や{debian}ベースのシステムなど）では、Salt `virt`モジュールはSalt Bundle内で利用できず、サポートもされていません。
+
+Salt `virt`モジュールを使用するには（例えば、物理KVMホスト上の仮想マシンをインベントリする場合など）、管理対象ホストにシステム`libvirt`ライブラリがインストールされている必要があります。
+
+[role=procedure]
+_____
+. システムのパッケージマネージャーを使用して、管理対象ホストシステムに`libvirt-libs`パッケージをインストールしてください。
+_____
+
+[NOTE]
+====
+仮想化ホストが以前の{productname}バージョンから移行された場合、廃止されたイベントリスナーの設定ファイルが`/var/log/venv-salt-minion.log`で`libvirt_events`エラーを引き起こす可能性があります。
+この問題を解決するための手順については、xref:administration:troubleshooting/tshoot-libvirt-events.adoc[]を参照してください。
 ====

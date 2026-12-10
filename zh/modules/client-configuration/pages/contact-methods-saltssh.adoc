@@ -1,9 +1,9 @@
 [[contact-methods-saltssh]]
 = SSH 推送联系方法
 :description: 在 SUSE Multi-Linux Manager 服务器环境中，了解如何在客户端无法直接访问服务器时使用 SSH Push 作为联系方法
-:revdate: 2025-02-06
+:revdate: 2026-08-24
 :page-revdate: {revdate}
-:page-author: SUSE 产品与解决方案文档团队
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -94,44 +94,32 @@ client.system.setDetails(key, 1000012345, {'contact_method' : 'ssh-push'})
 ====
 
 .过程：升级配置非特权 SSH 访问
+[role="procedure"]
+_____
 . 确保您在 {productname} 服务器上安装了最新的 `spacewalk-taskomatic` 和 `spacewalk-certs-tools` 软件包。
-. 在每个客户端系统上，创建相应的非特权用户。
-. 在每个客户端系统上，编辑 `sudoers` 文件：
-+
-----
-sudo visudo
-----
-. 通过在 `sudo` 文件末尾添加这一行，授予用户 `sudoers` 访问权限。
-  将 `<user>` 替换为在 {webui} 中启动客户端的用户的名称：
-+
-----
-<user>  ALL=NOPASSWD: /usr/bin/python3, /var/tmp/venv-salt-minion/bin/python
-----
-+
-[NOTE]
-====
-此过程授予 root 访问权限，无需密码，这对于注册客户端是必需的。
-当客户端成功安装后，它以 root 权限运行，因此不再需要访问权限。
-我们建议在客户端成功安装后，从 `sudoers` 文件中去除该行。
-====
 
-. 在 {productname} 服务器容器内，编辑 `/etc/rhn/rhn.conf` 配置文件，并添加或修改下面一行以包含非特权用户名：
+. 在每个客户端系统上，创建相应的非特权用户。
+
+. 在客户端上为非特权用户配置无密码 `sudo` 访问。
+  有关详细指导，请参见 xref:client-configuration:registration-sudo.adoc[]。
+
+. 在 {productname} 服务器容器内，编辑 `/etc/rhn/rhn.conf` 配置文件，并添加或修改此行以包含非特权用户名：
 +
 ----
 ssh_push_sudo_user = <user>
 ----
-+
+
 . 更改此配置参数后，您必须重启 `salt-secrets-config.service`、`tomcat.service` 和 `taskomatic.service` 等服务。
- 为了覆盖所有所需的服务，最好以根用户身份重启 {productname} 服务器。
- 在容器外，从容器主机输入：
+  为覆盖所有所需服务，请重启 {productname} 服务器。
+  在容器外，从容器主机运行：
 +
 ----
 mgradm restart
 ----
+_____
 
 
-
-== 操作的执行
+== 执行操作
 
 SSH Push 功能使用 Taskomatic 通过 `salt-ssh` 执行计划操作。
 taskomatic 作业定期检查计划操作并执行它们。

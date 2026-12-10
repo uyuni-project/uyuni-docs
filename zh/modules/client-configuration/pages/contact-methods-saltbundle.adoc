@@ -1,9 +1,9 @@
 [[contact-methods-saltbundle]]
 = Salt 捆绑包
 :description: 学习如何部署和配置 Salt 软件包，这是一个单一的二进制软件包，通过包含 Python 3 及其所需模块来简化 Salt 受控端的安装。
-:revdate: 2025-07-14
+:revdate: 2026-10-06
 :page-revdate: {revdate}
-:page-author: SUSE 产品与解决方案文档团队
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -37,7 +37,7 @@ Salt 软件包以 `venv-salt-minion` 软件包的形式提供，该软件包包�
 
 
 [[contact-methods-saltbundle-using]]
-=== 使用 {salt} 软件包与 {salt} 受控端。
+=== 将 {salt} 捆绑包与 {salt} 受控端配合使用
 
 {salt} 软件包可以与由 {salt} 主控端管理的 {salt} 受控端同时使用，而该主控端不是 {productname} 服务器。
 如果 Salt 软件包安装在客户端上，{productname} 服务器将管理 Salt 软件包的配置文件，在这种情况下，`salt-minion` 的配置文件将不会被管理。
@@ -51,13 +51,14 @@ Salt 软件包以 `venv-salt-minion` 软件包的形式提供，该软件包包�
 ====
 
 
-=== 从 {salt} 受控端切换到 Salt 软件包
+=== 从 {salt} 受控端切换到 Salt 捆绑包
 
 {salt} 状态 `util.mgr_switch_to_venv_minion` 可用于从 `salt-minion` 切换到 `venv-salt-minion`。
 建议分两步切换到 `venv-salt-minion`，以避免在切换过程中出现问题：
 
 .过程：升级使用 `util.mgr_switch_to_venv_minion` 状态切换到 `venv-salt-minion`
-
+[role=procedure]
+_____
 . 首先应用 `util.mgr_switch_to_venv_minion` 且不指定 pillar。
   这将导致切换到 `venv-salt-minion`，并复制配置文件等。
   它不会清理原有的 `salt-minion` 配置文件及其软件包。
@@ -65,12 +66,14 @@ Salt 软件包以 `venv-salt-minion` 软件包的形式提供，该软件包包�
 ----
 salt <minion_id> state.apply util.mgr_switch_to_venv_minion
 ----
+
 . 应用 `util.mgr_switch_to_venv_minion` 并将 `mgr_purge_non_venv_salt` 设为 `True` 以移除 `salt-minion`，并将 `mgr_purge_non_venv_salt_files` 设为 `True` 以移除所有与 `salt-minion` 相关的文件。
 第二步确保第一步已处理，然后去除旧配置文件和现已过时的 `salt-minion` 软件包。
 +
 ----
 salt <minion_id> state.apply util.mgr_switch_to_venv_minion pillar='{"mgr_purge_non_venv_salt_files": True, "mgr_purge_non_venv_salt": True}'
 ----
+_____
 
 
 === 其他注意事项
@@ -115,7 +118,7 @@ SSH 推送（包括使用 {webui} 进行引导）在 Salt 软件包内使用 Pyt
 
 
 
-== 使用 `pip` 通过 Python 软件包扩展 Salt 捆绑包
+== 通过 `pip` 使用 Python 软件包扩展 Salt 捆绑包
 
 Salt 捆绑包提供了 `pip`，使得可以通过额外的 Python 软件包扩展捆绑的 {salt} 受控端的功能。
 
@@ -136,4 +139,25 @@ Environment=VENV_PIP_TARGET=/new/path/local/venv-salt-minion/pip
 ====
 通过 `pip` 安装的 Python 软件包在更新 Salt 捆绑包时不会发生变化。
 为了确保这些软件包在更新后依然可用且功能正常，建议在 Salt 捆绑包更新后应用 {salt} 状态来安装它们。
+====
+
+
+[[contact-methods-saltbundle-virt]]
+== Salt Bundle 中“virt”模块的可用性
+
+Salt `virt` 模块可在基于 SUSE 的操作系统（{sles}、{slemicro}、{opensuse} Leap 和 {opensuse} Tumbleweed）上的 Salt Bundle (`venv-salt-minion`) 中使用。该模块需要系统 `libvirt` 库依赖项，这些依赖项未包含在 Salt Bundle 内。
+
+在其他操作系统（例如 {rhel} 或基于 {debian} 的系统）上，Salt `virt` 模块在 Salt Bundle 中不可用或不受支持。
+
+要使用 Salt `virt` 模块（例如，对物理 KVM 主机上的虚拟机进行盘点），必须在受管主机上安装系统 `libvirt` 库：
+
+[role=procedure]
+_____
+. 使用系统的软件包管理器在受管主机系统上安装 `libvirt-libs` 软件包。
+_____
+
+[NOTE]
+====
+如果虚拟化主机是从较早的 {productname} 版本迁移而来的，过时的事件侦听器配置文件可能会在 `/var/log/venv-salt-minion.log` 中触发 `libvirt_events` 错误。
+有关解决此问题的说明，请参阅 xref:administration:troubleshooting/tshoot-libvirt-events.adoc[]。
 ====

@@ -1,9 +1,9 @@
 [[connect.payg.instances]]
 = {payg} 인스턴스 연결
 :description: 클라우드 인스턴스를 SUSE Multi-Linux Manager에 연결하여 추가 제품 및 리포지토리에 접근합니다.
-:revdate: 2026-05-06
+:revdate: 2026-10-07
 :page-revdate: {revdate}
-:page-author: SUSE 제품 및 솔루션 문서팀
+:page-author: SUSE Product & Solution Documentation Team
 :page-image: https://www.suse.com/assets/img/suse-white-logo-green.svg
 :page-product-name: SUSE Multi-Linux Manager
 :page-product-version: 5.1
@@ -24,6 +24,10 @@
 
 * {productname} 서버는 직접 또는 배스천을 통해 {payg} 인스턴스(이상적으로는 동일한 영역에 위치)에 연결됩니다.
 
+* SSH 사용자 계정에는 {payg} 인스턴스에서 Python 인터프리터를 실행하기 위한 암호 없는 `sudo` 액세스 권한이 있습니다.
+표준 공용 클라우드 이미지는 기본 관리 사용자에 대해 이 액세스 권한을 구성합니다.
+사용자 지정 사용자를 사용하는 경우 인스턴스의 `/etc/sudoers`에서 암호 없는 `sudo` 액세스 권한을 구성하십시오.
+
 * 기본 {scc} 계정이 필요합니다. 유효한 {scc} 자격 증명을 menu:Admin[Setup Wizard > 조직 자격 증명]에 입력하십시오. 이 계정은 {payg} 인스턴스와 관계없이 부팅을 위한 {productname} 클라이언트 도구에 접근하는 데 필요합니다.
 
 * {payg} 인스턴스를 {productname}로 부팅하면 {payg} 리포지토리가 비활성화되고 RMT 서버에서 데이터를 미러링한 위치에서 리포지토리가 추가됩니다. 최종 결과는 {payg} 인스턴스가 {productname} 서버 자체를 통해 RMT 서버에서 동일한 리포지토리를 획득하는 것입니다. 물론 리포지토리는 주로 SCC에서 설정할 수 있습니다.
@@ -36,6 +40,7 @@
 [[proc-connecting-new-payg]]
 .절차 새 {payg} 인스턴스 연결
 [role=procedure]
+_____
 . {productname} {webui}에서 menu:Admin[Setup Wizard > {payg}]로 이동하여 btn:[추가 {payg}]를 클릭합니다.
 . `{payg} connection Description` 페이지 섹션에서 시작합니다.
 . `Description` 필드에 설명을 추가합니다.
@@ -43,6 +48,33 @@
 . `Host` 필드에 {productname}에서 연결할 인스턴스 DNS 또는 IP 주소를 입력합니다.
 . `SSH Port` 필드에 포트 번호를 입력하거나 기본값 22를 사용합니다.
 . `User` 필드에 클라우드에 지정된 대로 사용자 이름을 입력합니다.
++
+[NOTE]
+====
+{productname} 서버는 SSH를 사용하여 인스턴스에 연결하고 `sudo`를 사용하여 자격 증명을 수집하는 Python 스크립트를 실행합니다.
+공용 클라우드 이미지는 `root` 사용자에 대한 직접 SSH 로그인을 비활성화하고 암호 없는 `sudo` 액세스 권한을 가진 기본 관리 사용자를 구성합니다(예: AWS의 `ec2-user` 또는 Azure의 `azureuser`).
+
+사용자 지정 사용자 계정을 사용하거나 기본 `sudo` 권한을 변경한 경우, 인스턴스의 `/etc/sudoers`에서 Python 인터프리터에 대한 암호 없는 `sudo` 액세스 권한을 구성하십시오:
+
+* {sle}에서:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python3
+----
+* {rhel} 8 이상에서:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/libexec/platform-python
+----
+* {rhel} 7에서:
++
+----
+<user> ALL=(ALL) NOPASSWD: /usr/bin/python
+----
+
+자격 증명 수집 작업은 비대화형으로 실행됩니다.
+`sudo`에 암호가 필요한 경우 작업이 실패합니다.
+====
 . `Password` 필드에 암호를 입력합니다.
 . `SSH Private Key` 필드에 인스턴스 키를 입력합니다.
 . `SSH Private Key Passphrase` 필드에 키 암호를 입력합니다.
@@ -51,6 +83,7 @@
 ====
 인증 키는 항상 PEM 형식이어야 합니다.
 ====
+_____
 
 직접 인스턴스에 연결하지 않고 SSH 배스천을 통해 연결하는 경우, <<proc-adding-ssh-bastion-connection-data>>로 진행하십시오.
 
@@ -59,6 +92,7 @@
 [[proc-adding-ssh-bastion-connection-data]]
 .절차 SSH 배스천 연결 데이터 추가
 [role=procedure]
+_____
 . `Bastion SSH connection data` 페이지 섹션으로 이동합니다.
 . `Host` 필드에 배스천 호스트 이름을 입력합니다.
 . `SSH Port` 필드에 배스천 포트 번호를 입력합니다.
@@ -66,12 +100,14 @@
 . `Password` 필드에 배스천 암호를 입력합니다.
 . `SSH Private Key` 필드에 배스천 키를 입력합니다.
 . `SSH Private Key Passphrase` 필드에 배스천 키 암호를 입력합니다.
+_____
 
 <<proc-finishing-payg-connecting>>로 설정 프로세스를 완료합니다.
 
 [[proc-finishing-payg-connecting]]
 .절차 {payg} 연결 마무리
 [role=procedure]
+_____
 . 새로운 {payg} 연결 데이터를 추가하려면 btn:[만들기를] 클릭하십시오.
 . {payg} 연결 데이터 `Details` 페이지로 돌아갑니다. 
     업데이트된 연결 상태는 이름이 `Information`인 상단 섹션에 표시됩니다.
@@ -82,6 +118,7 @@
 ====
 잘못된 데이터가 입력되면 새로 생성된 인스턴스가 `Admin > Setup Wizard > {payg}`에 표시되며, `Status` 열에 오류 메시지가 표시됩니다.
 ====
+_____
 
 
 서버에서 인증 데이터를 사용할 수 있게 되면 사용 가능한 제품 목록이 업데이트됩니다.
@@ -91,7 +128,7 @@
 
 제품이 사용 가능한 것으로 표시되면 사용자는 제품 이름 옆의 확인란을 선택하고 btn:[제품 추가]를 클릭하여 {productname}에 제품을 추가할 수 있습니다.
 
-성공 메시지 후, {webui}로 이동하여 `Software > Channel List > All`에서 새로 추가된 채널을 확인할 수 있습니다. 
+성공 메시지 후, {webui}로 이동하여 `Software > Channel List > All`에서 새로 추가된 채널을 확인할 수 있습니다.
 
 각 채널의 동기화 진행 상황을 모니터링하려면 `/var/log/rhn/reposync` 서버의 {productname} 디렉토리에서 로그 파일을 확인하십시오.
 
@@ -115,8 +152,16 @@
 연결된 인스턴스가 계속 실행되도록 하십시오.
 
 {payg} 인스턴스는 SSH 연결 데이터가 명시적으로 삭제되지 않는 한 {productname} 서버에 연결된 상태로 유지됩니다.
-인스턴스에 대한 SSH 연결 데이터를 삭제하려면 <<proc-deleting-connection-data-to-instance>>을 사용하십시오. 
- 
+
+[IMPORTANT]
+====
+{payg} 연결 구성 또는 해당 SSH 연결 데이터를 삭제하면 서버에 다음과 같은 영향이 있습니다:
+
+* 이미 동기화된 소프트웨어 채널 및 패키지는 서버 데이터베이스와 패키지 저장소에 그대로 유지됩니다. 연결을 삭제해도 기존 데이터가 자동으로 제거되지는 않습니다.
+* 연결을 삭제하면 수집된 공용 클라우드 자격 증명이 제거되므로 해당 채널의 향후 모든 동기화(`reposync`)는 실패하게 됩니다(일반적으로 HTTP 401 Unauthorized 또는 자격 증명 만료 오류 발생).
+* 채널 동기화를 재개하려면 유효한 {payg} 연결을 다시 설정하여 최신 자격 증명을 검색해야 합니다.
+====
+
 
 {payg} 인스턴스는 항상 {productname} 서버에서 액세스할 수 있는 것은 아닙니다.
 
@@ -158,6 +203,19 @@
 
 자격 증명 확인::
 * 스크립트가 자격 증명 수집에 실패하면 로그 및 {webui}에 적절한 오류 메시지가 표시되어야 합니다.
+* SSH 사용자 계정에 암호 없는 `sudo` 액세스 권한이 없는 경우, Taskomatic 로그에 다음과 같은 오류가 보고됩니다:
++
+----
+sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper
+----
++
+또는:
++
+----
+sudo: a password is required
+----
++
+이 문제를 해결하려면 연결된 인스턴스의 Python 인터프리터에 대해 암호 없는 `sudo` 액세스 권한을 구성하십시오.
 * 자격 증명이 작동하지 않으면 `reposync`에 적절한 오류가 표시되어야 합니다.
 
 `registercloudguest` 사용::
