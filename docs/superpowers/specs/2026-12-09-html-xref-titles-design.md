@@ -109,8 +109,12 @@ prints for a page-level xref to that page.
 
 Inline markup inside a section heading is preserved, because section segments
 are HTML fragments joined verbatim: a heading using `code` stays `code` inside
-the link. Page segments come from `xreftext`, which is already-substituted plain
-text.
+the link. Page segments come from `xreftext`, which Antora stores as converted HTML, so
+it is reinserted as is and converted to plain text only for the title map. The
+guide segment is raw nav text and is HTML-escaped when it is inserted, and a
+guide title that still contains attribute references or AsciiDoc markup is
+treated as missing. Links, inline anchors and footnote markers inside a heading
+are unwrapped or dropped, because the title ends up inside the xref's own link.
 
 ### 3.2 Resolution rules
 

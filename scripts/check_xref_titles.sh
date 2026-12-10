@@ -17,9 +17,14 @@ if [ ! -d "${dir}" ] ; then
     exit 2
 fi
 
+# Antora uses the reference exactly as the author wrote it as link text, so the
+# prefix may be absent (page.adoc#x), relative (./a/page.adoc#x) or carry a
+# version and component (5.1@docs:module:page.adoc#x). Match any xref page link
+# whose visible text is a single .adoc reference, whatever other attributes
+# or roles the anchor has.
 found=$(
-    grep -rhoE 'class="xref page">[a-z0-9][a-z0-9-]*:[^<]*\.adoc(#[^<]*)?<' "${dir}" \
-    | sed -E 's/^class="xref page">//; s/<$//' \
+    grep -rhoE '<a [^>]*class="xref page[^"]*"[^>]*>[^<[:space:]]+\.adoc(#[^<[:space:]]*)?<' "${dir}" \
+    | sed -E 's/.*>([^<>]*)<$/\1/' \
     | sort -u
 )
 
