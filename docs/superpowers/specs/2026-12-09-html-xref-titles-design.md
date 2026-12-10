@@ -1,7 +1,7 @@
 # HTML xref titles: design
 
 **Date:** 2026-12-09
-**Status:** approved for planning, not implemented
+**Status:** implemented
 **Branch:** `html-xref-titles`
 **Antora version in use:** 3.2.3 (`npx antora`)
 
