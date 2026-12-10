@@ -1,3 +1,4 @@
+- Removed the obsolete time zone setting from the example (bsc#1292542)
 - Documented openSUSE MicroOS client registration and supported features
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented the oscap options that the Advanced Arguments field passes on in the OpenSCAP chapter of the Administration Guide
