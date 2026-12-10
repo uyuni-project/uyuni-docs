@@ -1,3 +1,4 @@
+- Limited openSUSE Leap Micro references to Uyuni content
 - Documented custom CA certificates on Kubernetes with the trust-anchors ConfigMap and the migration from the ca-certs PVC
 - Documented free space disk check thresholds DISKCHECKALERT_FREE_MB and DISKTHRESHOLD_FREE_MB
 - Marked server deployment on RKE2 as a technology preview and documented the supported host operating systems
