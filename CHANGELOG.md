@@ -1,3 +1,4 @@
+- Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented custom CA certificates on Kubernetes with the trust-anchors ConfigMap and the migration from the ca-certs PVC
 - Documented free space disk check thresholds DISKCHECKALERT_FREE_MB and DISKTHRESHOLD_FREE_MB
