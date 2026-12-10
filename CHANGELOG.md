@@ -1,3 +1,4 @@
+- Added a section heading for deploying the root CA to clients in the imported certificates page
 - Documented openSUSE MicroOS client registration and supported features
 - Limited openSUSE Leap Micro references to Uyuni content
 - Documented the oscap options that the Advanced Arguments field passes on in the OpenSCAP chapter of the Administration Guide
