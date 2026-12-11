@@ -1,3 +1,4 @@
+- Documented the option that lets patch Allow filters restore the packages of allowed patches in CLM (bsc#1290102)
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
 - Removed the obsolete time zone setting from the example (bsc#1292542)
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
