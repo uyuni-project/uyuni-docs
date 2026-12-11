@@ -1,0 +1,77 @@
+[[ssl-certs-user-provided]]
+= User-Provided SSL Certificates
+:description: Use SSL certificates from your own PKI or a third-party certificate authority when you install {productname}, and replace them later
+:revdate: 2026-12-09
+:page-revdate: {revdate}
+
+Instead of the certificates that {productname} generates, you can use certificates from your own public key infrastructure (PKI) or from a third-party certificate authority (CA).
+Third-party CAs check that the information in the certificate is correct, which makes certificates harder to spoof.
+They usually charge an annual fee for this service.
+
+{productname} does not create these files for you.
+You obtain them from your PKI, and {productname} stores and uses them.
+
+For the requirements that every file must meet, see xref:administration:ssl-certs-requirements.adoc[].
+Verify your files with the checks on that page before you use them.
+
+
+
+[[ssl-certs-user-provided-install]]
+== Use user-provided certificates during installation
+
+Pass the files to `mgradm install podman` when you install the server.
+For the full installation procedure, see xref:installation-and-upgrade:install-server.adoc[].
+
+The certificate options are:
+
+----
+3rd Party SSL Certificate Flags:
+      --ssl-ca-intermediate strings    Intermediate CA certificate path
+      --ssl-ca-root string             Root CA certificate path
+      --ssl-server-cert string         Server certificate path
+      --ssl-server-key string          Server key path
+      --ssl-db-ca-intermediate strings Intermediate CA certificate path for the database if different from the server one
+      --ssl-db-ca-root string          Root CA certificate path for the database if different from the server one
+      --ssl-db-cert string             Database certificate path
+      --ssl-db-key string              Database key path
+----
+
+You can specify intermediate CAs in two ways:
+
+* Put them in the file you pass with `--ssl-ca-root`.
+* Pass them with `--ssl-ca-intermediate`.
+  You can use the option multiple times.
+
+If the database uses the same CA and certificate as the server, you do not need the `--ssl-db-*` options.
+
+=== Proxies
+
+The proxy certificates are embedded in the generated proxy configuration, so you provide them while you generate it.
+Install the proxy according to xref:installation-and-upgrade:install-proxy.adoc[], and follow the prompts.
+
+[NOTE]
+====
+Use the same certificate authority to sign all certificates for the server and the proxies.
+Certificates signed by different CAs do not match.
+====
+
+
+
+[[ssl-certs-user-provided-replace]]
+== Replace user-provided certificates
+
+To replace certificates on a running installation, you can replace only the server and database certificates, or the root CA as well.
+Replacing the root CA needs more time and planning, because all clients and proxies must trust the new CA before the server switches to it.
+
+.Procedure: Replacing user-provided certificates
+[role=procedure]
+_____
+. Obtain all the needed files from your PKI.
+  See xref:administration:ssl-certs-requirements.adoc#ssl-certs-requirements-files[] for the list.
+
+. Verify the files as described in xref:administration:ssl-certs-requirements.adoc#ssl-certs-verify[].
+
+. Import the certificates.
+  If the root CA stays the same, follow xref:administration:ssl-certs-imported.adoc#ssl-certs-import-server-only[].
+  If the root CA changes, follow xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace[].
+_____
