@@ -126,6 +126,7 @@ The filters are processed like this:
 
 * If a package or patch satisfies a `Deny` filter, it is excluded from the result.
 * If a package or patch satisfies an `Allow` filter, it is included in the result (even if it was excluded by a `Deny` filter). `Allow` filters for packages only operate on package filters and `Allow` filters for patches only operate on patch filters. This means with a package filter you cannot add packages back in that were filtered out through patch filters or vice versa for patches that where filtered out through package filters.
+To change this for `Allow` filters for patches, see xref:administration:content-lifecycle.adoc#clm-allow-patch-restores-packages[].
 
 This behavior is useful when you want to exclude large number of packages or patches using a general `Deny` filter and "cherry-pick" specific packages or patches with specific `Allow` filters.
 
@@ -133,6 +134,28 @@ This behavior is useful when you want to exclude large number of packages or pat
 ====
 Content filters are global in your organization and can be shared between projects.
 ====
+
+
+[[clm-allow-patch-restores-packages]]
+=== Restore the packages of allowed patches
+
+By default, an `Allow` filter for patches keeps the patch in the target channel, but does not bring back packages that a `Deny` filter for packages excluded.
+For example, if you deny all packages built after a given date and allow all security patches, the target channel can contain security patches that have none of their packages.
+Such a patch has an empty package list and provides no update to clients.
+
+You can change this behavior for the whole server with the `java.clm_allow_patch_restores_packages` option.
+When the option is enabled, the packages of every patch that matches an `Allow` filter for patches are restored in the target channel, even if a `Deny` filter for packages excluded them.
+The option has the following limits:
+
+* Only patches that match an `Allow` filter for patches are affected.
+  Patches that are in the channel because no `Deny` filter excluded them do not restore packages.
+  Without an `Allow` filter for patches, `Deny` filters for packages apply as before.
+* Only packages that are available in the source channel are restored.
+* Packages excluded by module filters are not restored.
+
+The option is set in `/etc/rhn/rhn.conf`, is disabled by default, and applies to all organizations and projects on the server.
+When it is enabled, existing projects can include packages that were previously excluded the next time they are built.
+A broad `Allow` filter, such as all security patches, also adds the packages of new patches from the source channel when you build the project again.
 
 [NOTE]
 ====
