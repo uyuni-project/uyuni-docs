@@ -1,3 +1,4 @@
+- Documented community channel setup without SCC credentials (gh#uyuni-project/uyuni#13106)
 - Add multi-artifact os image collections
 - Split image building management to containers and os image pages
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
