@@ -1,7 +1,7 @@
 [[space-management]]
 = Disk Space Management
 :description: Manage disk space by configuring monitored directories and alert thresholds using environment variables in systemd service override files
-:revdate: 2026-10-26
+:revdate: 2026-12-09
 :page-revdate: {revdate}
 
 Running out of disk space can have a severe impact on the {productname} database and file structure which, in some cases, is not recoverable.
@@ -12,6 +12,18 @@ You can modify which directories are monitored, and the warnings that are create
 When the available space in one of the monitored directories falls below a warning threshold, a message is sent to the configured email address and a notification is shown at the top of the sign-in page.
 
 Only the file systems that hold the monitored directories are checked.
+
+[IMPORTANT]
+====
+Only one [systemitem]``PODMAN_EXTRA_ARGS`` value is used for each service.
+The files in the [path]``uyuni-server.service.d`` and [path]``uyuni-db.service.d`` folders are read in alphabetical order, and the value in the last file that sets the variable replaces the values in the other files.
+For example, [path]``diskcheck.conf`` replaces the value in [path]``custom.conf``, which [command]``mgradm`` creates at installation, and [path]``local.conf`` or [path]``override.conf`` replaces the value in [path]``diskcheck.conf``.
+It might already be set in another file, for example by a custom configuration.
+
+Before you change the disk check configuration, run [command]``systemctl cat uyuni-server.service uyuni-db.service`` to see which files set [systemitem]``PODMAN_EXTRA_ARGS``.
+If a file already sets it to a non-empty value, add the disk check `--env` options to that line instead of creating [path]``diskcheck.conf``.
+To set several disk check variables, such as `DISKCHECKDIRS` and the thresholds, add all the `--env` options to the same line.
+====
 
 
 
@@ -146,12 +158,6 @@ cat > /etc/systemd/system/uyuni-db.service.d/diskcheck.conf << 'EOF'
 Environment="PODMAN_EXTRA_ARGS=--env DISKCHECKALERT_FREE_MB=204800 --env DISKTHRESHOLD_FREE_MB=51200"
 EOF
 ----
-+
-[NOTE]
-====
-Each override file can only contain one [systemitem]``PODMAN_EXTRA_ARGS`` value.
-To set several disk check variables, such as `DISKCHECKDIRS` and the thresholds, add all the `--env` options to the same line.
-====
 
 . Apply the configuration by restarting {productname}:
 +
