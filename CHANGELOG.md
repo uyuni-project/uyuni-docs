@@ -1,3 +1,4 @@
+- Fixed supported features table information about product migration (bsc#1292914) 
 - Add multi-artifact os image collections
 - Split image building management to containers and os image pages
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
