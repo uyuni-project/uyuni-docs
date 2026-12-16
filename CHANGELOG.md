@@ -1,3 +1,4 @@
+- Documented that mgr-bootstrap is not available in the proxy container and that bootstrap scripts for clients behind a proxy must be created on the server (bsc#1220864)
 - Add multi-artifact os image collections
 - Split image building management to containers and os image pages
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
