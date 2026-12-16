@@ -1,4 +1,5 @@
 - Fixed supported features table information about product migration (bsc#1292914) 
+- Documented that mgr-bootstrap is not available in the proxy container and that bootstrap scripts for clients behind a proxy must be created on the server (bsc#1220864)
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections
 - Limited openSUSE Leap Micro references to Uyuni content
