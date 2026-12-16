@@ -1,3 +1,4 @@
+- Added information about the possibility to create custom state as a recurring action (bsc#1292090)
 - Add multi-artifact os image collections
 - Split image building management to containers and os image pages
 - Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
