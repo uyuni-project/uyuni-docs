@@ -1,4 +1,13 @@
 - Documented how to disable remote commands with java.disable_remote_commands_from_ui
+- Fixed supported features table information about product migration (bsc#1292914) 
+- Documented that mgr-bootstrap is not available in the proxy container and that bootstrap scripts for clients behind a proxy must be created on the server (bsc#1220864)
+- Add multi-artifact os image collections
+- Split image building management to containers and os image pages
+- Clarified that a systemd override file can replace the PODMAN_EXTRA_ARGS value set in other files (bsc#1291915)
+- Removed the obsolete time zone setting from the example (bsc#1292542)
+- Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
+- Documented openSUSE MicroOS client registration and supported features
+- Limited openSUSE Leap Micro references to Uyuni content
 - Documented the oscap options that the Advanced Arguments field passes on in the OpenSCAP chapter of the Administration Guide
 - Marked server deployment on RKE2 as a technology preview and documented the supported host operating systems
 - Removed obsolete admonition from the Administration Guide (bsc#1276909)
@@ -120,6 +129,7 @@
 - Removed unsupported {raspberrypios} 12 from Client Configuration Guide
 - Added a common workflow to setup crypto policies in the server container (bsc#1253505)
 - Document Ansible Playbook variable editing (bsc#1260396)
+- Adjust to the new way to expose the report database (bsc#1270038)
 - Convert broken `[role]``text`` double-backtick literals in `en/modules`
   to standard single-backtick literals for Weblate AI translation
   compatibility
