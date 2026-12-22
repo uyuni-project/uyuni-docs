@@ -1,3 +1,4 @@
+- Documented MQTT event publishing in Administration Guide
 - Added information about the possibility to create custom state as a recurring action (bsc#1292090)
 - Fixed database admin secret username in Kubernetes server deployment guide
 - Fixed supported features table information about product migration (bsc#1292914) 
