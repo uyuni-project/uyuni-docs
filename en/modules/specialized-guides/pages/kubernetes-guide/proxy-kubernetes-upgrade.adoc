@@ -1,6 +1,6 @@
 = {productname} Proxy Upgrade on {kube}
 :description: Upgrade the proxy on Kubernetes by re-running helm upgrade --install with a newer chart version and --reuse-values to keep existing settings
-:revdate: 2026-06-03
+:revdate: 2026-12-22
 :page-revdate: {revdate}
 
 Proxies deployed via the `proxy-helm` chart (on either RKE2 or K3S) are upgraded by re-running `helm upgrade --install` against a newer chart version. The chart values and the existing PVC binding are preserved between releases.
@@ -81,3 +81,58 @@ kubectl -n uyuni-proxy get pod
 ____
 
 On {kube} the image cleanup is handled automatically, or it depends on the {kube} distribution.
+
+ifeval::[{mlm-content} == true]
+== Update the server version in the proxy configuration
+
+The proxy configuration (`global.config`, which holds `config.yaml`) records the server version in its `server_version` field. `helm upgrade` with `--reuse-values` does not change this field, so after a server or proxy version bump it still shows the old version.
+
+Keep the field at the version of the server the proxy runs against. The proxy checks compatibility with the server when its container starts, as described in xref:kubernetes-guide/proxy-kubernetes-deployment.adoc[].
+
+. Read the current configuration from the running proxy:
+
++
+
+[source,console]
+----
+mkdir -p /root/proxy-config
+kubectl -n uyuni-proxy exec deploy/uyuni-proxy -c httpd -- cat /etc/uyuni/config.yaml > /root/proxy-config/config.yaml
+----
+
+. Replace the `server_version` value with the new server version, for example `5.2.2`:
+
++
+
+[source,console]
+----
+sed -i 's/^server_version: .*/server_version: 5.2.2/' /root/proxy-config/config.yaml
+----
+
+. Upgrade the release with the edited file, keeping the other values:
+
++
+
+[source,console]
+----
+helm upgrade uyuni-proxy \
+    oci://registry.suse.com/suse/multi-linux-manager/5.2/proxy-helm:5.2.2 \
+    --set tag=5.2.2 \
+    --namespace uyuni-proxy \
+    --reuse-values \
+    --set-file global.config=/root/proxy-config/config.yaml
+----
+
++
+
+Changing this field does not restart the proxy pods. The mounted configuration file is updated in place.
+
+. Check the value in the running proxy:
+
++
+
+[source,console]
+----
+kubectl -n uyuni-proxy exec deploy/uyuni-proxy -c httpd -- grep server_version /etc/uyuni/config.yaml
+----
+
+endif::[]
