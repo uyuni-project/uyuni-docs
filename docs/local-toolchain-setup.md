@@ -166,6 +166,7 @@ task obs:uyuni              # OBS source packages for Uyuni
 # Validation
 task validate:mlm           # Antora xref validation — MLM
 task validate:uyuni         # Antora xref validation — Uyuni
+task test:xref-titles       # Unit tests for the xref titles Antora extension
 
 # Cleanup
 task clean                  # Remove build/, translations/, .cache/

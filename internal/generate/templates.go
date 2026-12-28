@@ -23,12 +23,12 @@ site:
   start_page: {{.Out.Site.StartPage}}
 antora:
   extensions:
-{{- range .Cfg.Antora.Extensions}}
+{{- range .AntoraExtensions}}
     - '{{.}}'
 {{- end}}
 asciidoc:
   extensions:
-{{- range .Cfg.AsciidocExtensions}}
+{{- range .AsciidocExtensions}}
     - '{{.}}'
 {{- end}}
   attributes:
