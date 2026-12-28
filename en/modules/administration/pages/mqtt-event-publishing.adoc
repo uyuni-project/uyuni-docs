@@ -1,7 +1,8 @@
 [[mqtt-event-publishing]]
 = MQTT Event Publishing
-:revdate: 2026-12-18
+:revdate: 2026-12-28
 :page-revdate: {revdate}
+
 {productname} can publish lifecycle events to a Message Queuing Telemetry Transport (MQTT) broker as they happen.
 External tools can then subscribe to those events instead of polling the XML-RPC API on a timer.
 
@@ -45,7 +46,7 @@ uyuni/server.example.com/systems/registered
 uyuni/server.example.com/jobs/returned
 ----
 
-The FQDN (Fully Qualified Domain Name) is taken from the `java.hostname` setting in `rhn.conf`.
+The fully qualified domain name (FQDN) is taken from the `java.hostname` setting in `rhn.conf`.
 Including it in the topic allows several {productname} Servers to publish to a single broker while subscribers can still tell them apart.
 
 To subscribe to one event type across every server, use a single-level wildcard:
@@ -134,8 +135,8 @@ Values outside that range fall back to `1`.
 
 | `uyuni.mqtt.queue.limit`
 | `10000`
-| Maximum number of pending publications held in memory.
-See <<mqtt.delivery>>.
+| Maximum number of events held in each of the two in-memory queues.
+See <<mqtt.delivery.behavior>>.
 |===
 
 [IMPORTANT]
@@ -157,7 +158,7 @@ Any MQTT 3.1.1 broker is suitable.
 JAVA_OPTS="$JAVA_OPTS -Duyuni.mqtt.enabled=true \
   -Duyuni.mqtt.broker.url=tcp://broker.example.com:1883 \
   -Duyuni.mqtt.broker.username=uyuni-publisher"
-export UYUNI_MQTT_BROKER_PASSWORD=<publisher password>
+export UYUNI_MQTT_BROKER_PASSWORD='<publisher_password>'
 ----
 +
 Tomcat reads the files in `/etc/tomcat/conf.d/` before it starts, so the exported variable reaches {productname}.
@@ -197,13 +198,14 @@ Published after commit::
 An event is only published once the database transaction that produced it has committed.
 A transaction that rolls back produces no event.
 
-Bounded queue::
-Pending publications are held in a queue limited by `uyuni.mqtt.queue.limit`.
-When the queue is full, the oldest pending publication is discarded and a warning is logged.
+Bounded queues::
+Events pass through two in-memory queues, one for the publishing thread and one for messages waiting to be sent to the broker.
+`uyuni.mqtt.queue.limit` applies to each queue separately, so more events than this limit can be held in total.
+When a queue is full, its oldest event is discarded and a warning is logged.
 
 Not persisted::
 Events are not stored.
-If the broker is unavailable for longer than the queue can absorb, those events are lost.
+If the broker is unavailable for longer than the queues can absorb, those events are lost.
 Subscribers requiring a complete history should reconcile against the API.
 
 Automatic reconnection::
@@ -217,7 +219,7 @@ To subscribe with any MQTT client and trigger an event, use:
 
 ----
 mosquitto_sub -h broker.example.com -t 'uyuni/#' -v \
-  -u uyuni-subscriber -P <password>
+  -u uyuni-subscriber -P '<subscriber_password>'
 ----
 
 Creating a user in the {webui} produces:
