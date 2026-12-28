@@ -1,175 +1,185 @@
 [[ssl-certs-import]]
 = Import SSL Certificates
-:description: Import SSL certificates to configure a new installation or replace existing ones with correct files and settings
+:description: Import new SSL certificates into {productname} in the correct order, deploy a new root CA to the clients, and switch the server and proxies over
 :revdate: 2026-12-10
 :page-revdate: {revdate}
 
-//By default, {productname} uses a self-signed certificate.
-//For additional security, you can import a custom certificate, signed by a third party certificate authority (CA).
+This page describes how to import new CA and server certificates into a running {productname} installation, and how to switch the server over to them.
+Use it after you have obtained the files from your own PKI, or after you have generated new certificates as described in xref:administration:ssl-certs-selfsigned.adoc[].
 
-This section covers how to configure SSL certificate for new {productname} installation, and how to replace existing certificates.
+For a new installation, pass the files to the installation command instead.
+For more information, see xref:administration:ssl-certs-user-provided.adoc#ssl-certs-user-provided-install[].
 
-Before you begin, ensure you have:
+There are two cases:
 
-* A certificate authority (CA) SSL public certificate.
-  If you are using a CA chain, all intermediate CAs must also be available.
-* An SSL server private key
-* An SSL server certificate
-* An SSL database private key
-* An SSL database certificate
+* Replace only the server and database certificates, and keep the current root CA.
+  Clients already trust the CA, so they need no change.
+  See <<ssl-certs-import-server-only>>.
+* Replace the root CA as well.
+  This needs more time and planning.
+  All clients and proxies must trust the new root CA before the server switches to it, otherwise they can no longer connect.
+  See <<ssl-certs-import-replace>>.
 
-All files must be in PEM format.
-All CA certificates in the chain must mark `X509v3 Basic Constraints` as `critical` and include `CA:TRUE`.
-For more information, see xref:administration:ssl-certs-imported.adoc#ssl-certs-verify-ca-basic-constraints[].
+If {productname} generated your current CA and you want to replace it with another generated CA, do not use this page.
+Follow xref:administration:ssl-certs-ca-migration.adoc[] instead.
 
-The hostname of the SSL server certificate must match the fully qualified hostname of the machine you deploy them on.
-You can set the hostnames in the `X509v3 Subject Alternative Name` section of the certificate.
-You can also list multiple hostnames if your environment requires it.
-Supported Key types are `RSA` and `EC` (Elliptic Curve).
+Before you begin, make sure you have all the files that you need, and that they meet the requirements.
+For the list of files and the checks to run, see xref:administration:ssl-certs-requirements.adoc[].
+Private keys must not be protected by a passphrase.
 
-[IMPORTANT]
-====
-In previous versions the database SSL certificates required `reportdb` and `db` as `Subject Alternative Name`.
-This is no longer needed.
-====
-
-Third-party authorities commonly use intermediate CAs to sign requested server certificates.
-In this case, all CAs in the chain are required to be available.
-The `mgradm` commands are taking care of ordering the certificates.
-Ideally, the root CA should be in its own file.
-The server certificate file should contain the server certificate first, followed by all intermediate CA certificates in order.
+The procedures below assume you have the files `root-ca.pem`, `intermediate-ca1.pem`, `intermediate-ca2.pem`, `server.pem`, and `server.key`.
+The file names depend on the number of intermediate CAs in the certificate chain of your server certificate.
 
 
 
-[[ssl-certs-verify-ca-basic-constraints]]
-== Verify CA Basic Constraints
+[[ssl-certs-import-server-only]]
+== Replace only the server certificate
 
-Strict certificate validators reject CA certificates when the `X509v3 Basic Constraints` extension is not marked as `critical`.
-This includes Python 3.13 and later, which is used by {sles} 16 and openSUSE Leap 16.
+Use this procedure when the server certificate expired or must be reissued, and the root CA stays the same.
+It also applies to a server certificate that you generated with `rhn-ssl-tool`, as described in xref:administration:ssl-certs-selfsigned.adoc#ssl-certs-selfsigned-server[].
 
-Before importing certificates or upgrading an existing installation, verify every root and intermediate CA certificate used by {productname}.
-For each CA certificate, run:
+The `mgradm ssl rotate` command normally refuses to run unless a new CA was added first with `mgradm ssl addca`.
+With a user-provided certificate, the `--emergency` option skips that check and the client trust check.
+It does not generate a CA.
+It installs the files you pass, and restarts the services.
 
+.Procedure: Replacing only the server certificate
+[role=procedure]
+_____
+. Verify all files as described in xref:administration:ssl-certs-requirements.adoc#ssl-certs-verify[].
+
+. Combine the server certificate and the intermediate CA certificates.
+  The server certificate must be first, followed by the intermediate CAs in order.
+  Do not add the root CA, because it is passed separately.
+  If there is no intermediate CA, use `server.pem` instead of the combined file in the next step.
++
 [source,shell]
 ----
-openssl x509 -in root-ca.pem -noout -text | grep -A1 "Basic Constraints"
+cat server.pem intermediate-ca1.pem intermediate-ca2.pem > combined-server.pem
 ----
 
-The output must include `critical` and `CA:TRUE`:
-
-[source]
-----
-X509v3 Basic Constraints: critical
-  CA:TRUE
-----
-
-If a CA certificate does not include both values, replace or regenerate the affected CA certificate before using it with {productname}.
-Replacing only the server certificate does not fix a CA certificate that misses the `critical` flag.
-For self-signed certificates generated by {productname}, see xref:administration:ssl-certs-selfsigned.adoc#ssl-certs-selfsigned-create-replace[].
-To replace a CA that is still trusted by the clients without interrupting their connection, see xref:administration:ssl-certs-ca-migration.adoc[].
-
-
-
-== Import Certificates for New Installations
-
-
-By default, {productname} uses a self-signed certificate.
-Certificates can be imported with third-party certificates at the installation time.
-
-.Procedure: Importing certificates on a new {productname} server
-[role=procedure]
-_____
-. Deploy the {productname} Server according to the instructions in xref:installation-and-upgrade:install-server.adoc[].
-  Make sure to pass the correct files as parameters to `mgradm install`.
-  The parameters are:
-
+. On the {productname} container host, install the new certificate.
+  Pass the root CA that the clients already trust:
 +
-
+[source,shell]
 ----
-3rd Party SSL Certificate Flags:
-      --ssl-ca-intermediate strings    Intermediate CA certificate path
-      --ssl-ca-root string             Root CA certificate path
-      --ssl-server-cert string         Server certificate path
-      --ssl-server-key string          Server key path
-      --ssl-db-ca-intermediate strings Intermediate CA certificate path for the database if different from the server one
-      --ssl-db-ca-root string          Root CA certificate path for the database if different from the server one
-      --ssl-db-cert string             Database certificate path
-      --ssl-db-key string              Database key path
+mgradm ssl rotate --emergency \
+   --ssl-ca-root root-ca.pem \
+   --ssl-server-cert combined-server.pem \
+   --ssl-server-key server.key
 ----
-_____
-
-Intermediate CAs can either be available in the file which is specified with `--ssl-ca-root`, or specified as extra options with `--ssl-ca-intermediate`.
-The `--ssl-ca-intermediate` option can be specified multiple times.
-
-
-
-== Import certificates for new proxy installations
-
-The proxy certificates are embedded in the generated configuration.
-In order to use a third-party certificate, it needs to be provided during the configuration.
-
-.Procedure: Importing certificates on a new {productname} Proxy
-[role=procedure]
-_____
-. Install the {productname} Proxy according to the instructions in xref:installation-and-upgrade:install-proxy.adoc[].
-
-. Follow the prompts to complete setup.
-
 +
+If the database uses a different certificate, also pass the `--ssl-db-*` options.
+For more information, see <<ssl-certs-import-options>>.
 
-[NOTE]
-====
-Use the same certificate authority (CA) to sign all certificates for servers and proxies.
-Certificates signed with different CAs do not match.
-====
-
+. Update the proxies, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].
+  The root CA did not change, so proxies already trust the server.
+  They still need a certificate of their own signed by the same CA.
 _____
+
 
 
 [[ssl-certs-import-replace]]
-== Replace certificates
+== Replace the root CA and the server certificate
 
+This procedure is for user-provided certificates.
+It has two phases: first all clients and proxies learn the new root CA, and only then the server switches to certificates signed by it.
 
-You can replace active certificates on your {productname} installation with a new certificate.
-There are two cases to consider: replacing only the server or database certificate, and replacing the root CA.
-
-
-Replacing the root certificate requires more time and planning to avoid disruption as all the registered proxies and systems will need to have the new CA in their database before switching to it at the server level.
-
-When using third-party certificates signed by an intermediate CA, the intermediate CA certificates need to be appended to the server or database certificate file.
-
-The order is important: first comes the server certificate, then the CAs from the one which signed the certificate to the one signed by the root CA.
-The root CA certificate should not be appended to the server certificate file.
-
-
-.Procedure: Replacing all existing certificates
+.Procedure: Replacing the root CA and the server certificate
 [role=procedure]
 _____
-. The following considers that you have `root-ca.pem`, `intermediate-ca1.pem`, `intermediate-ca2.pem`, `server.pem` and `server.key` files.
-  It may be different depending on the number of intermediate CAs in the server certificate signature chain.
+. Verify all files as described in xref:administration:ssl-certs-requirements.adoc#ssl-certs-verify[].
 
-. Combine the intermediate CAs and server certificates.
-  The order matters, the server must be first and the intermediate CAs in order.
-  Do not add the root CA last into the chain as it will be passed separately to `uyuni-ca` and `uyuni-db-ca` secrets.
-  If there is no intermediate CA, then you can use the `server.pem` instead of the combined file in the next steps.
-
+. Add the new root CA to the trusted CA bundle on the {productname} container host:
 +
 [source,shell]
 ----
-cat server.pem intermediate-ca1.pem intermediate-ca2.pem >combined-server.pem
+mgradm ssl addca --ssl-ca-root root-ca.pem
+----
++
+The command takes the root CA only.
+You pass the intermediate CAs in a later step.
+
+. Deploy the new root CA to all clients, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-deploy-root-ca[].
+
+. Make each proxy trust the new CA.
+  Replace the `uyuni-ca` Podman secret on every proxy host with the CA bundle published by the server, as described in xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-add[].
+  Until you do this, a proxy cannot connect to the server after the switch.
+
+. Verify that the clients trust the new CA:
++
+[source,shell]
+----
+mgradm ssl rotate --check-only
+----
++
+The check covers Salt clients that respond.
+It lists clients that are unreachable, for example offline minions.
+Unreachable clients block the rotation, unless you pass `--force` after verifying them manually.
+Proxies, browsers, API consumers, and any other machine that accesses the server are not checked, so verify them manually.
+For more information, see xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-verify-trust[].
+
+. Combine the server certificate and the intermediate CA certificates.
+  The server certificate must be first, followed by the intermediate CAs in order.
+  Do not add the root CA, because it is passed separately.
+  If there is no intermediate CA, use `server.pem` instead of the combined file in the next step.
++
+[source,shell]
+----
+cat server.pem intermediate-ca1.pem intermediate-ca2.pem > combined-server.pem
 ----
 
-. On the {productname} container host, at the command prompt, rotate the certificates using `mgradm ssl rotate`:
-
+. Switch the server to the new certificates:
 +
 [source,shell]
 ----
 mgradm ssl rotate \
-   --ssl-ca-root $path_to_ca_certificate \
-   --ssl-server-cert $path_to_combined_server_certificate \
-   --ssl-server-key $path_to_server_key
+   --ssl-ca-root root-ca.pem \
+   --ssl-server-cert combined-server.pem \
+   --ssl-server-key server.key
 ----
+
+. Regenerate the proxy configuration so that each proxy gets a certificate signed by the new CA, as described in xref:administration:ssl-certs-imported.adoc#ssl-certs-import-replace-proxy[].
 _____
+
+
+
+[[ssl-certs-import-options]]
+== Options of mgradm ssl rotate
+
+The options you need depend on the kind of certificates:
+
+[cols="2,3", options="header"]
+|===
+| Scenario
+| Options
+
+| Generated (self-signed) CA
+| `--ssl-password` unlocks the CA key.
+  The command prompts for it if you omit the option.
+  Use `--ssl-cname` for additional hostnames.
+  Set the certificate subject with `--ssl-country`, `--ssl-state`, `--ssl-city`, `--ssl-org`, and `--ssl-ou`.
+  If you omit them, the new certificate gets the default subject values, not the subject of your previous certificate.
+
+| User-provided CA
+| `--ssl-ca-root`, `--ssl-server-cert`, and `--ssl-server-key` are all required.
+  Add `--ssl-ca-intermediate` for each intermediate CA that is not part of the server certificate file.
+
+| Database with different certificates
+| By default, the database uses the same CA and certificate as the server.
+  Pass `--ssl-db-ca-root`, `--ssl-db-ca-intermediate`, `--ssl-db-cert`, and `--ssl-db-key` only if it differs.
+
+| Compromised CA, or server certificate only
+| Use `--emergency`.
+  With a generated CA, it generates a new CA and server certificate and drops the old CA immediately.
+  With user-provided files, it generates nothing and installs the files you pass.
+  Neither case checks that the clients trust the result.
+  For more information, see xref:administration:ssl-certs-ca-migration.adoc#ssl-certs-ca-migration-emergency[].
+|===
+
+Without `--emergency`, the command refuses to continue when some clients do not trust the new CA, or when they are unreachable.
+Use `--force` only after you verified the clients manually.
+
 
 
 // bsc#1271329
@@ -250,11 +260,12 @@ mgrpxy start
 ----
 _____
 
+
 [[ssl-certs-import-deploy-root-ca]]
 == Deploy the root CA to clients
 
-If the Root CA was changed, it needs to get deployed to all the clients connected to {productname}.
-This is ideally done in advance to minimize the disruption.
+If you changed the root CA, deploy it to all clients before you switch the server to the new certificates.
+Do this in advance, to minimize disruption.
 
 .Procedure: Deploying the root CA on clients
 [role=procedure]
@@ -269,3 +280,7 @@ _____
 
 . In the `Highstate` page, click btn:[Apply Highstate] to propagate the changes to the clients.
 _____
+
+After the highstate finishes, verify that the clients trust the new CA.
+Also verify that browsers trust it, because browsers do not receive the CA through the highstate.
+Download it from `+http://<SERVER-HOSTNAME>/pub/RHN-ORG-TRUSTED-SSL-CERT+` and import it into the browsers where needed.
