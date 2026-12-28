@@ -1,4 +1,5 @@
 - Clarified Hub proxy SSL certificate generation note (bsc#1290954)
+- Updated documentation for removed, renamed, and database-moved configuration variables
 - Added information about the possibility to create custom state as a recurring action (bsc#1292090)
 - Fixed database admin secret username in Kubernetes server deployment guide
 - Fixed supported features table information about product migration (bsc#1292914) 
@@ -10,6 +11,7 @@
 - Fixed broken cross references to the Ansible control node, custom channel synchronization, configuration file comparison and power management sections, and added a heading for deploying the root CA to clients
 - Documented openSUSE MicroOS client registration and supported features
 - Limited openSUSE Leap Micro references to Uyuni content
+- Reworked the SSL certificate documentation in the Administration Guide into requirements, generated certificates, user-provided certificates, and import pages (bsc#1288593)
 - Documented the oscap options that the Advanced Arguments field passes on in the OpenSCAP chapter of the Administration Guide
 - Marked server deployment on RKE2 as a technology preview and documented the supported host operating systems
 - Removed obsolete admonition from the Administration Guide (bsc#1276909)
