@@ -1,3 +1,4 @@
+- Clarified OVAL sources section in Administration Guide (bsc#1297118)
 - Clarified Hub proxy SSL certificate generation note (bsc#1290954)
 - Updated documentation for removed, renamed, and database-moved configuration variables
 - Added information about the possibility to create custom state as a recurring action (bsc#1292090)
