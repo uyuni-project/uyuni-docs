@@ -1,3 +1,4 @@
+- Fixed outdated message about cleanup following migration (bsc#1272528)
 - Clarified OVAL sources section in Administration Guide (bsc#1297118)
 - Fixed supported features table information about product migration (bsc#1292914) 
 - Documented that mgr-bootstrap is not available in the proxy container and that bootstrap scripts for clients behind a proxy must be created on the server (bsc#1220864)
