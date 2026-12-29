@@ -1,3 +1,4 @@
+- Fixed outdated message about cleanup following migration (bsc#1272528)
 - Clarified OVAL sources section in Administration Guide (bsc#1297118)
 - Clarified Hub proxy SSL certificate generation note (bsc#1290954)
 - Updated documentation for removed, renamed, and database-moved configuration variables
