@@ -1,0 +1,46 @@
+[[tshoot-recover-failed-migration]]
+= Recover From a Failed Migration
+:description: Recover from a failed mgradm upgrade migration
+:revdate: 2026-12-21
+:page-revdate: {revdate}
+
+
+== Problem description
+
+
+If the database migration fails during `mgradm upgrade` (for example, due to a "No space left on device" error or an unexpected container exit), the original {postgresql} database remains untouched and safe. 
+
+To clean up the environment and retry the upgrade, perform the following procedure:
+
+.Procedure: Recovering from a failed migration
+[role=procedure]
+____
+. Stop and remove any residual migration containers (for example, `uyuni-upgrade-pgsql`):
+
++
+
+[source,shell]
+----
+podman stop uyuni-upgrade-pgsql
+podman rm uyuni-upgrade-pgsql
+----
+
+. Remove the partial, incomplete target volume created during the failed attempt (for example, `var-pgsql-migration-target`):
+
++
+
+[source,shell]
+----
+podman volume rm var-pgsql-migration-target
+----
+
+. Ensure the underlying host filesystem has sufficient capacity (ideally at least double the capacity of the current database volume plus a safety buffer) to accommodate the copy-based upgrade.
+
+. Once storage space is resolved, re-initiate the migration:
+
++
+
+[source,shell]
+----
+mgradm upgrade
+----
