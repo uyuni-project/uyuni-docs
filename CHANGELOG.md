@@ -1,3 +1,4 @@
+- Documented when the channel warning appears in CVE Audit
 - Updated documentation for configuration variables moved to the database in the SCC forwarding, token refresh, and bootstrap repository sections
 - Added prerequisite for database volume space before migrating (bsc#1271596)
 - Fixed outdated message about cleanup following migration (bsc#1272528)
